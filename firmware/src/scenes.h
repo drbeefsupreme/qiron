@@ -10,14 +10,14 @@ const rgb24 ink(5, 8, 17), paper(248, 239, 201), mint(76, 241, 156), scarlet(254
 const rgb24 grid(37, 59, 65);
 
 inline void blood(Surface& s, const display::Chart& chart) {
-    for (int y = 12; y <= 52; y += 10) s.drawLine(3, y, 124, y, grid);
+    for (int y = 29; y <= 73; y += 11) s.drawLine(3, y, 124, y, grid);
     if (!chart.count) return;
     uint32_t low = chart.candles[0].low, high = chart.candles[0].high;
     for (int i = 1; i < chart.count; ++i) {
         if (chart.candles[i].low < low) low = chart.candles[i].low;
         if (chart.candles[i].high > high) high = chart.candles[i].high;
     }
-    auto y = [=](uint32_t price) { return high == low ? 32 : int(52 - (price - low) * 40 / (high - low)); };
+    auto y = [=](uint32_t price) { return high == low ? 51 : int(73 - (price - low) * 44 / (high - low)); };
     for (int i = 0; i < chart.count; ++i) {
         int x = 122 - 5 * (chart.count - 1 - i);
         const auto& c = chart.candles[i];
@@ -31,10 +31,12 @@ inline void blood(Surface& s, const display::Chart& chart) {
 inline void price(Surface& s, uint32_t cents) {
     char label[20];
     snprintf(label, sizeof(label), "%lu.%02lu", (unsigned long)(cents/100), (unsigned long)(cents%100));
+    int right = std::max(52, 4 + 8 * int(strlen(label)));
+    s.fillRectangle(1, 51, right, 74, ink);
     s.setFont(font5x7);
-    s.drawString(3, 56, scarlet, "BABY BLOOD");
+    s.drawString(3, 52, scarlet, "BABY BLOOD");
     s.setFont(font8x13);
-    s.drawString(3, 64, paper, label);
+    s.drawString(3, 61, paper, label);
 }
 
 inline void positionValue(char* label, size_t size, const char* side, uint64_t cents) {
