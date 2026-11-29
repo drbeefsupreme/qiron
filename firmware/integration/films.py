@@ -93,11 +93,11 @@ with tempfile.TemporaryDirectory() as directory:
     assert image("14,1",0).tobytes() == banner.tobytes()
     assert image("14",0).crop((1,0,128,9)).tobytes() == image("14",50).crop((0,0,127,9)).tobytes()
     assert image("14",0).tobytes() == image("14",50*(13*5+18)).tobytes()
-    assert chart.getbbox() == (3,29,125,74)
+    assert chart.getbbox() == (3,12,125,53)
     price = image("15",0)
-    assert price.getbbox()[0] >= 3 and price.getbbox()[3] < 23
-    assert (254,68,85) in {color for _,color in price.crop((0,0,128,9)).getcolors()}
-    assert (248,239,201) in {color for _,color in price.crop((0,10,128,23)).getcolors()}
+    assert price.getbbox()[0] >= 3 and price.getbbox()[1] >= 56 and price.getbbox()[3] < 78
+    assert (254,68,85) in {color for _,color in price.crop((0,56,128,64)).getcolors()}
+    assert (248,239,201) in {color for _,color in price.crop((0,64,128,78)).getcolors()}
     interest = image("16",0)
     assert interest.crop((0,88,128,96)).tobytes() == image("7",0).crop((0,88,128,96)).tobytes()
     for long_c, short_c, long_label, short_label in [(5000000,250000000,"50K","2.5M"),

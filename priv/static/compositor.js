@@ -206,11 +206,11 @@
   function chart(g, scene) {
     g.clearRect(0, 0, width, height);
     g.fillStyle = "#253b41";
-    for (let row = 29; row <= 73; row += 11) g.fillRect(3, row, 122, 1);
+    for (let row = 12; row <= 52; row += 10) g.fillRect(3, row, 122, 1);
     const candles = scene.candles || [];
     if (!candles.length) return;
     const low = Math.min(...candles.map(c => c.low)), high = Math.max(...candles.map(c => c.high));
-    const y = price => high === low ? 51 : 73 - Math.floor((price - low) * 44 / (high - low));
+    const y = price => high === low ? 32 : 52 - Math.floor((price - low) * 40 / (high - low));
     candles.forEach((c, i) => {
       const x = 122 - (candles.length - i - 1) * 5;
       g.fillStyle = c.close >= c.open ? "#4cf19c" : "#fe4455";
@@ -220,8 +220,8 @@
   }
 
   function price(g, scene) {
-    lettering(g, fonts.small, "#fe4455", "BABY BLOOD", 3, 1);
-    lettering(g, fonts.large, "#f8efc9", (scene.mark_cents / 100).toFixed(2), 3, 10);
+    lettering(g, fonts.small, "#fe4455", "BABY BLOOD", 3, 56);
+    lettering(g, fonts.large, "#f8efc9", (scene.mark_cents / 100).toFixed(2), 3, 64);
   }
 
   function notional(cents) {
