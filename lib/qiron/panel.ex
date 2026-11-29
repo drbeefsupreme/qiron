@@ -20,7 +20,7 @@ defmodule Qiron.Panel do
   end
 
   def handle_call(:status, _, s) do
-    draft = Market.call(:panel)
+    draft = market(:panel)
 
     readiness =
       cond do
@@ -48,14 +48,14 @@ defmodule Qiron.Panel do
       when melt in 0..100 and hue in 0..100 do
     cond do
       !s.port ->
-        {:reply, Market.call(cmd), s}
+        {:reply, market(cmd), s}
 
       s.restore != :done ->
         {:reply, :not_ready, s}
 
       true ->
         case transmit(s, {45, <<melt, hue>>}) do
-          {:ok, s} -> {:reply, Market.call(cmd), s}
+          {:ok, s} -> {:reply, market(cmd), s}
           {error, s} -> {:reply, error, s}
         end
     end
@@ -69,7 +69,7 @@ defmodule Qiron.Panel do
 
   def handle_call({:command, {:splice_seconds, seconds} = cmd}, _, s)
       when seconds in [0, 5, 60] do
-    if seconds == Market.call(:splice_seconds) do
+    if seconds == market(:splice_seconds) do
       {:reply, :ok, s}
     else
       live_command(s, {47, <<seconds>>}, cmd)
@@ -77,9 +77,9 @@ defmodule Qiron.Panel do
   end
 
   def handle_call({:command, cmd}, _, s) do
-    case Market.call(cmd) do
+    case market(cmd) do
       :ok ->
-        draft = Market.call(:panel)
+        draft = market(:panel)
         retry = match?({:gif, _, _}, cmd) and s.failed != nil
 
         s =
@@ -101,21 +101,10 @@ defmodule Qiron.Panel do
     s = if s.port, do: s, else: connect(s)
 
     s =
-      if s.port do
-        live = Market.call(:live_panel)
-        s = if s.restore == :done, do: sync_market(s, live), else: s
-        draft = Market.call(:panel)
-        s = plan(s, draft)
-
-        if s.prepared == draft.revision do
-          for {id, _} = frame <- market_fields(draft), s.staged_fields[id] != frame do
-            send(self(), {:refresh_market, draft.revision, frame})
-          end
-        end
-
-        s
-      else
-        s
+      try do
+        sync(s)
+      catch
+        :exit, {:timeout, _} -> s
       end
 
     Process.send_after(self(), :sync, if(s.port, do: 300, else: 1200))
@@ -143,7 +132,7 @@ defmodule Qiron.Panel do
 
         case {key, rest} do
           {{:restore, _}, []} ->
-            {:noreply, plan(%{s | restore: :done, failed: nil, job: nil}, Market.call(:panel))}
+            {:noreply, plan(%{s | restore: :done, failed: nil, job: nil}, market(:panel))}
 
           {{:draft, rev}, []} ->
             {:noreply, %{s | prepared: rev, failed: nil, job: nil}}
@@ -161,7 +150,7 @@ defmodule Qiron.Panel do
   def handle_info(_, s), do: {:noreply, s}
 
   defp take(rev, s) do
-    draft = Market.call(:panel)
+    draft = market(:panel)
 
     cond do
       rev !== draft.revision ->
@@ -171,7 +160,7 @@ defmodule Qiron.Panel do
         {:reply, :ok, s}
 
       !s.port ->
-        {:reply, Market.call({:take, rev}), s}
+        {:reply, market({:take, rev}), s}
 
       s.prepared != rev ->
         {:reply, :not_ready, s}
@@ -179,7 +168,7 @@ defmodule Qiron.Panel do
       true ->
         case transmit(s, {42, ""}) do
           {:ok, s} ->
-            :ok = Market.call({:take, rev})
+            :ok = market({:take, rev})
             {:reply, :ok, %{s | restore: :done, prepared: nil, live_fields: %{}, failed: nil}}
 
           {reason, s} ->
@@ -193,7 +182,7 @@ defmodule Qiron.Panel do
   defp plan(s, draft) do
     cond do
       s.restore == :needed ->
-        enqueue(s, {:restore, :live}, fn -> scene(Market.call(:live_panel), nil) ++ [{42, ""}] end)
+        enqueue(s, {:restore, :live}, fn -> scene(market(:live_panel), nil) ++ [{42, ""}] end)
 
       draft.dirty and s.prepared != draft.revision ->
         enqueue(s, {:draft, draft.revision}, fn -> scene(draft, draft.action) end)
@@ -309,25 +298,27 @@ defmodule Qiron.Panel do
     end)
   end
 
-  defp live_command(%{port: nil} = s, _, cmd), do: {:reply, Market.call(cmd), s}
+  defp live_command(%{port: nil} = s, _, cmd), do: {:reply, market(cmd), s}
 
   defp live_command(s, frame, cmd) do
     case transmit(s, frame) do
-      {:ok, s} -> {:reply, Market.call(cmd), s}
+      {:ok, s} -> {:reply, market(cmd), s}
       {reason, s} -> {:reply, reason, s}
     end
   end
 
   defp restore_splice(s) do
-    seconds = Market.call(:splice_seconds)
+    seconds = market(:splice_seconds)
 
     with {:ok, s} <- transmit(s, {47, <<0>>}),
          {:ok, s} <- if(seconds == 0, do: {:ok, s}, else: transmit(s, {47, <<seconds>>})) do
-      :ok = Market.call(:splice_rearmed)
+      :ok = market(:splice_rearmed)
       s
     else
       {_, s} -> disconnect(s)
     end
+  catch
+    :exit, {:timeout, _} -> disconnect(s)
   end
 
   defp connect(s) do
@@ -380,6 +371,27 @@ defmodule Qiron.Panel do
   end
 
   defp ack(_, _, _), do: :offline
+
+  defp sync(s) do
+    if s.port do
+      live = market(:live_panel)
+      s = if s.restore == :done, do: sync_market(s, live), else: s
+      draft = market(:panel)
+      s = plan(s, draft)
+
+      if s.prepared == draft.revision do
+        for {id, _} = frame <- market_fields(draft), s.staged_fields[id] != frame do
+          send(self(), {:refresh_market, draft.revision, frame})
+        end
+      end
+
+      s
+    else
+      s
+    end
+  end
+
+  defp market(command), do: Market.call(command, Market, 15_000)
 
   defp disconnect(s) do
     if s.port && Port.info(s.port), do: Port.close(s.port)

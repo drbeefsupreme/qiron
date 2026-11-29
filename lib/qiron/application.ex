@@ -5,7 +5,11 @@ defmodule Qiron.Application do
     children =
       if Application.fetch_env!(:qiron, :server) do
         [
-          {Qiron.Market, path: System.get_env("SHOW_FILE", "data/show.etf"), name: Qiron.Market},
+          Supervisor.child_spec(
+            {Qiron.Market,
+             path: System.get_env("SHOW_FILE", "data/show.etf"), name: Qiron.Market},
+            shutdown: 30_000
+          ),
           Qiron.Panel,
           {Bandit,
            plug: Qiron.Web,

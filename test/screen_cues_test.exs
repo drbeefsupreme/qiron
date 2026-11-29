@@ -10,6 +10,7 @@ defmodule Qiron.ScreenCuesTest do
     assert :ok = call.({:live_fx, 35, 64})
     assert :ok = call.({:mode, "intro"})
     assert %{dirty: true, revision: revision} = call.(:panel)
+    :ok = call.(:flush)
     original = File.stat!(path).inode
     assert :ok = call.({:screen_cue, "stars", 42})
     assert %{screen_cue: %{seed: 42}} = call.(:stage)

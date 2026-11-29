@@ -1,6 +1,6 @@
 defmodule Qiron.Market do
   use GenServer
-  alias Qiron.{Display, PnlHistory}
+  alias Qiron.{Display, PnlHistory, Snapshot}
 
   @min_mark 100
   @max_mark 1_000_000
@@ -32,9 +32,12 @@ defmodule Qiron.Market do
             ticker_prices: Enum.map(@tickers, &elem(&1, 2))
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
-  def call(command, server \\ __MODULE__), do: GenServer.call(server, command)
+
+  def call(command, server \\ __MODULE__, timeout \\ 5000),
+    do: GenServer.call(server, command, timeout)
 
   def init(opts) do
+    Process.flag(:trap_exit, true)
     Code.ensure_loaded!(PnlHistory)
     Display.join_banner!()
     Display.callin_banner!()
@@ -83,11 +86,31 @@ defmodule Qiron.Market do
         next
       end
 
-    restored = persist(next |> migrate_accounts() |> record_mark(), show, path)
-    {:ok, {restored, path, arm_splice(%{cue: nil})}}
+    restored = next |> migrate_accounts() |> record_mark()
+    if restored != show, do: Snapshot.write!(path, restored)
+
+    {:ok, writer} =
+      Snapshot.start_link(path: path, write: Keyword.get(opts, :write, &Snapshot.write!/2))
+
+    {:ok, {restored, writer, arm_splice(%{cue: nil, save_pending: false})}}
   end
 
-  def handle_info(:tick, {s, path, fx}) do
+  def terminate(_, {s, writer, _}) do
+    Snapshot.save(writer, s)
+    Snapshot.flush(writer)
+  end
+
+  def handle_info({:EXIT, writer, reason}, {_, writer, _} = state), do: {:stop, reason, state}
+  def handle_info({:EXIT, _, _}, state), do: {:noreply, state}
+
+  def handle_info(:save, {s, writer, %{save_pending: true} = fx}) do
+    Snapshot.save(writer, s)
+    {:noreply, {s, writer, %{fx | save_pending: false}}}
+  end
+
+  def handle_info(:save, state), do: {:noreply, state}
+
+  def handle_info(:tick, {s, writer, fx}) do
     next =
       if s.held do
         s |> observe_players(s.mark) |> record_mark()
@@ -100,27 +123,33 @@ defmodule Qiron.Market do
     {prices, seed} = Enum.map_reduce(s.ticker_prices, seed, &tick_price/2)
     next = %{next | ticker_prices: prices, ticker_seed: :rand.export_seed_s(seed)}
     Process.send_after(self(), :tick, 2000)
-    {:noreply, {persist(next, s, path), path, fx}}
+    {:noreply, {next, writer, persist(next, s, fx)}}
   end
 
-  def handle_call({:screen_cue, kind, seed}, _, {s, path, fx})
+  def handle_call({:screen_cue, kind, seed}, _, {s, writer, fx})
       when kind in ["crack", "stars"] and seed in 0..0xFFFFFFFF do
-    {:reply, :ok, {s, path, %{fx | cue: {kind, seed, now_ms()}}}}
+    {:reply, :ok, {s, writer, %{fx | cue: {kind, seed, now_ms()}}}}
   end
 
-  def handle_call({:splice_seconds, seconds}, _, {s, path, fx}) when seconds in [0, 5, 60] do
+  def handle_call({:splice_seconds, seconds}, _, {s, writer, fx}) when seconds in [0, 5, 60] do
     if seconds == s.splice_seconds do
-      {:reply, :ok, {s, path, fx}}
+      {:reply, :ok, {s, writer, fx}}
     else
-      next = persist(%{s | splice_seconds: seconds}, s, path)
-      {:reply, :ok, {next, path, arm_splice(fx)}}
+      next = %{s | splice_seconds: seconds}
+      {:reply, :ok, {next, writer, arm_splice(persist(next, s, fx))}}
     end
+  end
+
+  def handle_call(:flush, _, {s, writer, fx}) do
+    Snapshot.save(writer, s)
+    Snapshot.flush(writer)
+    {:reply, :ok, {s, writer, %{fx | save_pending: false}}}
   end
 
   def handle_call(:splice_seconds, _, {s, _, _} = state), do: {:reply, s.splice_seconds, state}
 
-  def handle_call(:splice_rearmed, _, {s, path, fx}),
-    do: {:reply, :ok, {s, path, arm_splice(fx)}}
+  def handle_call(:splice_rearmed, _, {s, writer, fx}),
+    do: {:reply, :ok, {s, writer, arm_splice(fx)}}
 
   def handle_call(command, _, {s, _, fx} = state) when command in [:stage, :panel, :live_panel] do
     {_, scene} = apply_command(command, s)
@@ -141,9 +170,9 @@ defmodule Qiron.Market do
      }), state}
   end
 
-  def handle_call(command, _, {s, path, fx}) do
+  def handle_call(command, _, {s, writer, fx}) do
     {next, reply} = apply_command(command, s)
-    {:reply, reply, {persist(next, s, path), path, fx}}
+    {:reply, reply, {next, writer, persist(next, s, fx)}}
   end
 
   defp tick_price(price, seed) do
@@ -160,13 +189,12 @@ defmodule Qiron.Market do
     Map.merge(fx, %{splice_at: now_ms(), splice_generation: id + 1})
   end
 
-  defp persist(s, s, _path), do: s
+  defp persist(s, s, fx), do: fx
+  defp persist(_, _, %{save_pending: true} = fx), do: fx
 
-  defp persist(next, _, path) do
-    File.mkdir_p!(Path.dirname(path))
-    File.write!(path <> ".tmp", :erlang.term_to_binary(next), [:sync])
-    File.rename!(path <> ".tmp", path)
-    next
+  defp persist(_, _, fx) do
+    Process.send_after(self(), :save, 250)
+    %{fx | save_pending: true}
   end
 
   defp apply_command(:stage, s), do: {s, stage(s)}

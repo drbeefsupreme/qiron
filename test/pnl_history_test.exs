@@ -46,7 +46,7 @@ defmodule Qiron.PnlHistoryTest do
     pid = start_supervised!({Market, path: path, tick: false})
     Process.sleep(max(0, deadline - System.system_time(:millisecond) + 1))
     send(pid, :tick)
-    Market.call(:stage, pid)
+    :ok = Market.call(:flush, pid)
     saved = File.read!(path) |> :erlang.binary_to_term()
     assert saved.players["seat"].bank == 5_000_000
     assert saved.players["seat"].refill_at == nil

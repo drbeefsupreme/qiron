@@ -42,7 +42,7 @@ MIX_ENV=prod mix release
 _build/prod/rel/qiron/bin/qiron start
 ```
 
-The market process serializes trades and operator commands. It writes the market, seats, candles, on-air display, prepared draft and draft revision to a single snapshot. Restarting restores that show. Point `SHOW_FILE` at a fresh path to rehearse a separate show. The default path is `data/show.etf`.
+The market process serializes trades and operator commands. A separate writer process saves the market, seats, candles, on-air display, prepared draft and draft revision to a single snapshot, so a slow SD card never stalls trading or the booth. The writer saves each change as soon as it is idle. While a write is in progress it keeps only the newest state, so the snapshot can trail an acknowledged change by one write. Stopping the booth with one Ctrl+C or SIGTERM writes the final state before exit. Restarting restores that show. Point `SHOW_FILE` at a fresh path to rehearse a separate show. The default path is `data/show.etf`.
 
 ## Run the booth on the Raspberry Pi 4
 
