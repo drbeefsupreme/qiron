@@ -7,6 +7,7 @@
   <title>Blood Futures · Too Late TV</title>
   <link rel="stylesheet" href="/exchange.css">
   <script defer src="/pnl.js"></script>
+  <script defer src="/position.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body data-view="audience">
@@ -25,6 +26,35 @@
       <figure class="crow"><div class="scope" aria-hidden="true"></div><img src="/dr-crow.gif" width="96" height="96" alt="Pixel portrait of Dr. Crow wearing silver claw glasses"><figcaption>Dr. Crow</figcaption></figure>
       <i class="flare f1" aria-hidden="true"></i><i class="flare f2" aria-hidden="true"></i>
     </section>
+    <section class="pos-card" id="pos-card" data-state="flat" aria-label="Your position">
+      <div class="pos-flat">
+        <strong>No position</strong>
+        <span>Pick a side ↓ then watch the Chyron</span>
+      </div>
+      <div class="pos-open">
+        <div class="pos-top">
+          <strong id="side">Flat</strong>
+          <span class="pos-pnl-wrap"><b id="pos-pnl">—</b><small><span id="pos-pct">—</span> · PISS COIN</small></span>
+        </div>
+        <dl class="pos-grid">
+          <div><dt>Entry</dt><dd id="pos-entry">—</dd></div>
+          <div><dt>Baby Blood now</dt><dd id="pos-now">—</dd></div>
+          <div class="liq"><dt>Liquidation</dt><dd><span id="active-liq">—</span></dd></div>
+          <div><dt>Distance</dt><dd id="pos-dist">—</dd></div>
+        </dl>
+        <div class="danger" aria-hidden="true"><i id="danger-fill"></i><span id="danger-label">Safe</span></div>
+        <button type="button" id="close" hidden>Cash out</button>
+      </div>
+      <div class="pos-dead" id="refill" hidden>
+        <strong>Liquidated</strong>
+        <span id="cooldown">—</span>
+        <div class="cool-bar" aria-hidden="true"><i id="cool-fill"></i></div>
+      </div>
+    </section>
+    <section class="chart-card" aria-labelledby="chart-title">
+      <div class="chart-head"><h2 id="chart-title">Baby Blood · 10s candles</h2><b id="chart-mark">—</b></div>
+      <canvas id="candles" role="img" aria-label="Baby Blood price candles with your entry and liquidation lines"></canvas>
+    </section>
     <section class="desk" aria-label="Trading controls">
       <div class="wallet">
         <h2>Balance</h2>
@@ -36,21 +66,20 @@
         <label for="leverage" class="lev-label">Leverage <output id="multiplier" for="leverage">1×</output></label>
         <input aria-label="Leverage" id="leverage" type="range" min="1" max="50" step="1" value="1" disabled>
         <div class="scale" aria-hidden="true"><span>1×</span><span>25×</span><span>50×</span></div>
+        <p class="risk" id="risk">—</p>
         <div class="calls">
           <button type="button" class="call long" id="up" disabled>
             <span class="call-name">Long <i aria-hidden="true">↗</i></span>
+            <span class="stakes"><span id="up-gain">—</span><span id="up-loss">—</span></span>
             <span class="threshold"><span>Liquidation</span><b id="up-liq">—</b></span>
           </button>
           <button type="button" class="call short" id="down" disabled>
             <span class="call-name">Short <i aria-hidden="true">↘</i></span>
+            <span class="stakes"><span id="down-gain">—</span><span id="down-loss">—</span></span>
             <span class="threshold"><span>Liquidation</span><b id="down-liq">—</b></span>
           </button>
         </div>
       </div>
-      <section class="position" aria-label="Current position">
-        <h2>Position</h2><strong id="side">—</strong><span id="active-liq"></span><button type="button" id="close" hidden>Close position</button>
-      </section>
-      <div id="refill" hidden><p id="cooldown"></p></div>
     </section>
     <section class="performance" aria-labelledby="pnl-title">
       <div class="pnl-head"><div><h2 id="pnl-title">Your P&amp;L</h2><span id="pnl-value">—</span> <small>PISS COIN · <span id="pnl-slug">—</span></small></div>

@@ -45,6 +45,8 @@ function showQuotes() {
     const quote = latestAccount.quotes_cents[side][lev - 1];
     el(side + "-liq").textContent = latestAccount.refill_in === null ? liquidation(quote) : "—";
   }
+  renderStakes(latestAccount, lev);
+  drawCandles(latestAccount, lev);
 }
 
 function account(data) {
@@ -57,19 +59,10 @@ function account(data) {
   el("balance").textContent = fmt(data.piss_coin);
   el("blood-price").textContent = fmt(data.mark_cents / 100);
   drawPnl(data);
-  el("refill").hidden = !busted;
   el("leverage").disabled = busted || (busy && !resizing);
-  if (busted) {
-    const seconds = data.refill_in;
-    el("cooldown").textContent = seconds
-      ? "Liquidated. Next slug in " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
-      : "Your next slug is ready.";
-    el("receipt").textContent = "";
-  }
-  el("side").textContent = data.side === "flat" ? "Flat" : sideNames[data.side] + " · " + data.leverage + "×";
-  el("active-liq").textContent = data.side === "flat" ? "" : "Liquidation · " + liquidation(data.liquidation_cents);
+  if (busted) el("receipt").textContent = "";
+  renderPosition(data);
   el("close").disabled = busy || resizing;
-  el("close").hidden = data.side === "flat";
   for (const side of ["up", "down"]) {
     el(side).disabled = busy || resizing || busted || data.side === side;
     el(side).setAttribute("aria-pressed", String(data.side === side));
@@ -150,6 +143,7 @@ if (view === "audience") {
     }
   };
   el("pnl-run").onchange = () => { if (latestAccount) drawPnl(latestAccount); };
+  new ResizeObserver(() => { if (latestAccount) drawCandles(latestAccount, Number(slider.value)); }).observe(el("candles"));
   for (const side of ["up", "down", "flat"]) {
     el(side === "flat" ? "close" : side).onclick = () =>
       command(
