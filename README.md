@@ -68,6 +68,25 @@ The images are Victor Hugo King’s Dallas motorcade photograph from November 22
 
 The Pi stores layouts, prices and cues. The Teensy decodes local media, composites the layers into 128 × 96 RGB pixels, then applies displacement and color rotation before the frame swap. A six-price update occupies 28 bytes on USB including framing. A live FX update occupies six bytes. Running animations need no per-frame USB traffic.
 
+## Run the trading terminal
+
+Open the **Trading terminal** tab at the top of the booth, or go to `/terminal` and sign in as `beef`. The terminal is a full-screen trading desk for the audience to see over the operator's shoulder. It reads the mark, drift hold, volatility, long and short open interest, position counts, ten-second candles, exchange quotes and the on-air scene from `/api/stage`. Everything else on screen is invented. Press F for full screen. **◂ BOOTH** returns to the booth.
+
+The dock at the bottom of the torus moves the market. **▼ DUMP** and **▲ PUMP** move the mark 5%, **HOLD** freezes the drift, and **−** and **+** change the volatility by 0.25% per two seconds. The same controls work from the keyboard.
+
+| Key | Action |
+| --- | --- |
+| ↑ / ↓ | Pump or dump the mark 5% |
+| Space | Hold or resume drift |
+| [ / ] | Lower or raise volatility 0.25% |
+| / or Enter | Open the command line |
+| 1 – 5 | Moon, crash, margin call, singularity, kick |
+| 0 or Esc | Clear the event |
+| B | Replay the boot sequence |
+| ? | Show the key card |
+
+The command line accepts `mark 120`, `vol 1.5`, `up`, `down`, `hold` and `go`. The numbered events change only the terminal, not the price or the Chyron. Pair an event with ↑ or ↓ to move the market too. The **QYRON PHYSICAL MATRIX** panel renders the on-air scene with the same compositor as the stage. Scenes and text stay in the booth tab. The footer reads `QYRON LIVE` when the terminal reaches the server. Without the server it reads `SIMULATION` and drives a local market. The nebula and splash shaders come from [glsl-studies](https://github.com/gokayfem/glsl-studies) under the MIT License.
+
 ## How the booth stages a cue
 
 The Pi owns the show state. `Qiron.Display` holds the mode, brightness and GIF settings, including the five scrolling layers and feature layer F. Each layer accepts up to 32,767 UTF-8 bytes. `Qiron.Market` keeps two display records in the show snapshot, one on air and one for the next take. It also aggregates the last four minutes of ten-second OHLC bars. Trading and the operator’s mark controls stay live in every display mode.

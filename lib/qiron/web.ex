@@ -8,7 +8,7 @@ defmodule Qiron.Web do
     at: "/",
     from: {:qiron, "priv/static"},
     only:
-      ~w(style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js app.js booth.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif archivo-black.ttf barlow-condensed.ttf)
+      ~w(style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js app.js booth.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif archivo-black.ttf barlow-condensed.ttf terminal)
   )
 
   plug(:match)
@@ -19,16 +19,17 @@ defmodule Qiron.Web do
   get("/", do: page(conn, "audience"))
   get("/stage", do: page(conn, "stage"))
   get("/operator", do: page(conn, "operator"))
+  get("/terminal", do: page(conn, "terminal"))
   get("/api/stage", do: respond_scene(conn, Market.call(:stage)))
 
   get "/api/operator/phrases" do
-    path =
-      System.get_env("QYRON_PHRASES_FILE") ||
-        Application.app_dir(:qiron, "priv/booth/phrases.json")
-
     conn
     |> put_resp_content_type("application/json")
-    |> send_file(200, path)
+    |> send_file(200, Qiron.Phrases.readable_path())
+  end
+
+  post "/api/operator/phrases" do
+    respond(conn, Qiron.Phrases.add(conn.body_params))
   end
 
   get "/api/panel" do
@@ -162,6 +163,7 @@ defmodule Qiron.Web do
 
       Plug.Router.match_path(conn) in [
         "/operator",
+        "/terminal",
         "/api/operator",
         "/api/operator/phrases",
         "/api/panel"

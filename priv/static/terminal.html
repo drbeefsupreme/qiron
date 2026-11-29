@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QYRON Ω OMNITERMINAL · Too Late TV</title>
+    <link rel="stylesheet" href="/terminal/terminal.css" />
+    <script defer src="/terminal/core.js"></script>
+    <script defer src="/terminal/torus.js"></script>
+    <script defer src="/terminal/shaders.js"></script>
+    <script defer src="/terminal/panels.js"></script>
+    <script defer src="/terminal/feeds.js"></script>
+    <script defer src="/screen-cues.js"></script>
+    <script defer src="/compositor.js"></script>
+    <script defer src="/terminal/main.js"></script>
+  </head>
+  <body class="booting" data-mode="normal">
+    <div id="app">
+      <header class="top">
+        <div class="brand">
+          <div class="sigil" aria-hidden="true"><i></i><i></i><b>Ω</b></div>
+          <div class="brand-t">
+            <div class="micro">
+              ● HEMO-HFT DIRECTIONAL + QUANTUM HEDGE · PRENATAL VOLATILITY
+              HARVESTING · RETROACTIVE EXECUTION
+            </div>
+            <h1>QYRON <em>//</em> OMNITERMINAL <b>Ω-2050</b></h1>
+            <div class="micro">
+              DR. BEEF SUPREME · DESK 00 · ROW A
+              <span class="chip">CROW-BLOOD PERP</span>
+              <span class="chip c-violet">10<sup>500</sup> UNIVERSES</span>
+              <span class="chip c-red">NOT FINANCIAL ADVICE</span>
+            </div>
+          </div>
+        </div>
+        <div class="hstats">
+          <div class="hs hs-mark">
+            <small>CROW BLOOD <i class="chip c-green">SPOT</i></small>
+            <b id="h-mark">100.00</b>
+          </div>
+          <div class="hs">
+            <small>LONG OI SHARE</small><b id="h-ratio">50.00%</b>
+          </div>
+          <div class="hs"><small>FAIR ▲</small><b id="h-fair">46¢</b></div>
+          <div class="hs">
+            <small>ORACLE CONF</small><b id="h-conf" class="cy">99.9997%</b>
+          </div>
+          <div class="hs">
+            <small>EXPIRY · BIRTH</small><b id="h-expiry" class="am">T−61d</b>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Booth views">
+          <a href="/operator">◂ BOOTH</a><a href="/terminal?boot=0" aria-current="page">TRADING</a>
+        </nav>
+        <div class="clock">
+          <b id="h-clock">00:00:00</b>
+          <small><span id="h-date">2050-11-29</span> UTC</small>
+          <i class="chip c-red" id="h-win">99.97% WIN RATE</i>
+        </div>
+      </header>
+
+      <div class="tape tape-top">
+        <div class="tape-tag">● LIVE FEED</div>
+        <div class="tape-track"><div class="tape-run" id="tape-top"></div></div>
+      </div>
+
+      <main class="grid">
+        <section class="panel a-wallet">
+          <div class="ph">
+            <b>WALLET</b><span>0xBEEF…5UPR · DR.BEEF.SUPREME</span
+            ><i class="chip live">Ω-SYNC</i>
+          </div>
+          <div class="pb wallet">
+            <small>ALL-TIME P&amp;L · PISS COIN · ALL UNIVERSES</small>
+            <div class="pnl" id="w-pnl">+¤0.00</div>
+            <div class="pnl-sub">
+              <span class="up">▲ <span id="w-rate">¤0/s</span></span> · AVG
+              ¤60.20 · MED ¤23.31
+            </div>
+            <div class="kv3">
+              <div><small>TRADES/µs</small><b id="w-tr">72.5</b></div>
+              <div><small>WIN RATE</small><b class="up" id="w-win">99.97%</b></div>
+              <div><small>AVG HOLD</small><b id="w-hold">3ns</b></div>
+              <div><small>SHARPE</small><b class="cy">∞</b></div>
+              <div><small>LEVERAGE</small><b class="am" id="w-lev">10⁹×</b></div>
+              <div><small>DRAWDOWN</small><b>0.000%</b></div>
+            </div>
+            <div class="sidebar">
+              <small>SMALLER / LARGER SIDE</small><b id="w-side">36.07%</b
+              ><i class="chip c-red">FLIP</i>
+            </div>
+            <div class="cv"><canvas id="c-equity"></canvas></div>
+          </div>
+        </section>
+
+        <section class="panel a-chart">
+          <div class="ph">
+            <b>CROW-BLOOD PERP · PRECOG CHART</b
+            ><span id="chart-sub">CANDLES 10s · ORACLE FEED · EMA 9/21 · BB(20,2) · T+ FORECAST LICENSED FROM 2051</span>
+            <span class="tfs"
+              ><i>1ns</i><i>1µs</i><i>1ms</i><i class="on">1s</i><i>1y</i><i>∞</i></span
+            >
+          </div>
+          <div class="pb"><div class="cv"><canvas id="c-chart"></canvas></div></div>
+        </section>
+
+        <section class="panel a-book">
+          <div class="ph">
+            <b>HEMOGLOBIN BOOK</b><span>L∞ DEPTH · mL</span
+            ><i class="chip c-amber">DARK POOL</i>
+          </div>
+          <div class="pb book">
+            <div class="ob-head"><span>PRICE ¤</span><span>SIZE mL</span><span>TOTAL</span></div>
+            <div id="ob-asks"></div>
+            <div class="ob-mid" id="ob-mid">…</div>
+            <div id="ob-bids"></div>
+            <div class="ob-foot" id="ob-foot">…</div>
+          </div>
+        </section>
+
+        <section class="panel a-vitals">
+          <div class="ph">
+            <b>UNDERLYING ASSET TELEMETRY</b><span>IN UTERO · WK 31</span
+            ><i class="chip c-green live">VITAL</i>
+          </div>
+          <div class="pb vitals">
+            <div class="cv"><canvas id="c-ecg"></canvas></div>
+            <div class="vit-side">
+              <div class="bpm"><i id="v-heart">♥</i><b id="v-bpm">148</b><small>BPM</small></div>
+              <div class="vk"><small>BLOOD TYPE</small><b class="red">AB− ULTRA-RARE</b></div>
+              <div class="vk"><small>HEMOGLOBIN</small><b id="v-hgb">17.2 g/dL</b></div>
+              <div class="vk"><small>KICKS/HR · LEADING IND.</small><b id="v-kick" class="am">14</b></div>
+              <div class="vk"><small>MOOD</small><b id="v-mood" class="up">SERENE (BULLISH)</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel a-seats">
+          <div class="ph">
+            <b>AUDIENCE CONVICTION MAP</b><span>BIOMETRIC · PUPIL-DILATION FEED</span
+            ><i class="chip c-magenta live" id="seat-chip">LIVE</i>
+          </div>
+          <div class="pb seats">
+            <div class="cv"><canvas id="c-seats"></canvas></div>
+            <div class="seat-legend">
+              <div class="up"><b id="s-up">0</b><small id="s-up-n">▲ LONG OI · PISS</small></div>
+              <div class="sbar"><i id="s-bar"></i></div>
+              <div class="dn"><b id="s-down">0</b><small id="s-down-n">▼ SHORT OI · PISS</small></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel a-hero">
+          <div class="ph">
+            <b>NEURAL SHELL · ERYTHROCYTE PRICE TORUS</b
+            ><span>11-DIMENSIONAL · 27,300 STRANDS · QUANTUM-ENTANGLED</span
+            ><i class="chip c-red live">CORE</i>
+          </div>
+          <div class="pb hero">
+            <canvas id="c-nebula"></canvas>
+            <canvas id="c-torus"></canvas>
+            <canvas id="c-torus-hud"></canvas>
+            <div class="hud-tl">
+              <div>SPIN <b id="t-spin">0.0°</b> · AXIS LOCK</div>
+              <div>Ψ-FIELD <b id="t-psi">0.000</b> · CURVATURE <b id="t-curv">0.00</b></div>
+              <div>FAIR-P TORUS · R/r <b>2.71828</b></div>
+              <div>STRANDS <b>27,300</b> · ENTROPY <b id="t-ent">0.00</b> bits/ns</div>
+            </div>
+            <div class="hud-tr">
+              <div class="signal" id="t-signal">ULTRA BUY</div>
+              <small id="t-signal-sub">ORACLE-9 · CONFIDENCE 99.9997%</small>
+            </div>
+            <div class="hud-center">
+              <small>CROW-BLOOD PERP · ¤ / mL</small>
+              <div class="bigmark"><b id="t-mark">100.00</b><i id="t-micro">0000</i></div>
+              <div class="bigchg" id="t-chg">▲ 0.00 (0.00%)</div>
+              <div class="hud-held" id="t-held">DRIFT HELD</div>
+            </div>
+            <div class="dock" role="group" aria-label="Oracle controls">
+              <button type="button" class="dk dk-dump" id="d-dump">▼ DUMP <small>−5%</small></button>
+              <button type="button" class="dk dk-hold" id="d-hold">HOLD</button>
+              <button type="button" class="dk dk-pump" id="d-pump">▲ PUMP <small>+5%</small></button>
+              <div class="dk-vol">
+                <button type="button" id="d-vol-down" aria-label="Lower volatility">−</button>
+                <span><small>VOL</small><b id="d-vol">±0.50%</b><small>/ 2s</small></span>
+                <button type="button" id="d-vol-up" aria-label="Raise volatility">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel a-trades">
+          <div class="ph">
+            <b>LIVE TRADES</b><span>CROW 5M / 15M · UP / DOWN · ALL TIMELINES</span
+            ><i class="chip c-amber live">FLIP</i>
+          </div>
+          <div class="pb trades" id="trades"></div>
+        </section>
+
+        <section class="panel a-surface">
+          <div class="ph">
+            <b>PRENATAL VOL SURFACE</b><span>STRIKE × GESTATION × IV</span
+            ><i class="chip c-violet">3D</i>
+          </div>
+          <div class="pb"><div class="cv"><canvas id="c-surface"></canvas></div></div>
+        </section>
+
+        <section class="panel a-risk">
+          <div class="ph">
+            <b>RISK REACTOR</b><span>GREEKS · INCL. 2049 EXTENSIONS</span
+            ><i class="chip c-red">CRIT</i>
+          </div>
+          <div class="pb risk">
+            <div class="cv"><canvas id="c-gauges"></canvas></div>
+            <div class="greeks" id="greeks"></div>
+          </div>
+        </section>
+
+        <section class="panel a-helix">
+          <div class="ph">
+            <b>GENOMIC ALPHA SEQUENCER</b><span>3.2B BASE PAIRS PRICED</span
+            ><i class="chip c-green live">SEQ</i>
+          </div>
+          <div class="pb helix">
+            <div class="cv"><canvas id="c-helix"></canvas></div>
+            <div class="seq"><span id="g-seq">ATCG</span></div>
+            <div class="seqbar">
+              <small>GENOME PRICED</small><i><b id="g-bar"></b></i><span id="g-pct">0%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel a-multi">
+          <div class="ph">
+            <b>MULTIVERSE P&amp;L</b><span>10<sup>500</sup> BRANCHES · MONTE CARLO · LIVE COLLAPSE</span
+            ><i class="chip c-violet live">Ψ</i>
+          </div>
+          <div class="pb multi">
+            <div class="cv"><canvas id="c-multi"></canvas></div>
+            <div class="multi-stats">
+              <div><small>PROFITABLE UNIVERSES</small><b class="up" id="mv-prof">99.9999%</b></div>
+              <div><small>BRANCHES / SEC</small><b id="mv-rate">0</b></div>
+              <div><small>WORST UNIVERSE</small><b class="red">−¤4.2T <em>QUARANTINED</em></b></div>
+              <div><small>BEST UNIVERSE</small><b class="am">YOU OWN THE MOON</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel a-log">
+          <div class="ph">
+            <b>ORACLE-9 COGNITION STREAM</b><span>DECISION TRACE · FLIP LOG</span
+            ><i class="chip c-amber live">THINKING</i>
+          </div>
+          <div class="pb log" id="log"></div>
+        </section>
+
+        <section class="panel a-splash">
+          <div class="ph">
+            <b>HEMODYNAMIC IMPACT LAB</b><span>SPECIMEN CB-7 · AB− · 1,000,000 FPS</span
+            ><i class="chip c-red live">RAYTRACED</i>
+          </div>
+          <div class="pb splash">
+            <canvas id="c-splash"></canvas>
+            <div class="sp-stats">
+              <div><small>IMPACT</small><b id="sp-vel">4.20 m/s</b></div>
+              <div><small>WEBER №</small><b id="sp-we">1,204</b></div>
+              <div><small>CROWN FINGERS</small><b id="sp-fing" class="up">11 · BULLISH</b></div>
+            </div>
+            <div class="sp-tag" id="sp-tag">VISCOSITY 3.5 cP · ALPHA PER DROPLET ¤0.88</div>
+          </div>
+        </section>
+
+        <section class="panel a-led">
+          <div class="ph">
+            <b>QYRON PHYSICAL MATRIX</b><span id="led-sub">ON AIR · 128 × 96</span
+            ><i class="chip c-amber" id="led-chip">SIM</i>
+          </div>
+          <div class="pb led">
+            <div class="cv"><canvas id="c-led"></canvas></div>
+          </div>
+        </section>
+      </main>
+
+      <div class="tape tape-bottom">
+        <div class="tape-tag c-red">BREAKING</div>
+        <div class="tape-track"><div class="tape-run slow" id="tape-bottom"></div></div>
+      </div>
+
+      <footer class="cmd">
+        <label class="prompt" for="cmd-input">Ω NEURAL COMMAND ▸</label>
+        <div class="cmd-field">
+          <input id="cmd-input" autocomplete="off" spellcheck="false" maxlength="140" />
+          <span class="ghost" id="cmd-ghost"></span>
+        </div>
+        <div class="toast" id="toast"></div>
+        <div class="sys">
+          <span>LINK <b id="sys-link" class="am">● SIMULATION</b></span>
+          <span>LUNA <b>0.0003ms</b></span>
+          <span>MARS <b>0.002ms</b></span>
+          <span>QPU <b>4,096</b></span>
+          <span>CORE <b>0.002K</b></span>
+          <span>PWR <b>1.21GW</b></span>
+          <span>RENDER <b id="sys-fps">60</b>fps</span>
+          <span class="help-hint">[?] GLYPHS</span>
+        </div>
+      </footer>
+    </div>
+
+    <canvas id="fx"></canvas>
+    <div id="event" aria-live="polite"></div>
+    <div class="fx-scan" aria-hidden="true"></div>
+    <div class="fx-vignette" aria-hidden="true"></div>
+
+    <div id="boot">
+      <div class="boot-logo"><b>QYRON</b> <i>Ω</i></div>
+      <div class="boot-sub">OMNITERMINAL · HEMOFINANCIAL OPERATING SYSTEM · BUILD 2050.12.31</div>
+      <pre id="boot-log"></pre>
+      <div class="boot-bar"><i id="boot-bar"></i></div>
+      <div class="boot-skip">PRESS ANY KEY TO ENGAGE</div>
+    </div>
+
+    <div id="help" hidden>
+      <div class="help-box">
+        <h2>OPERATOR GLYPH REFERENCE</h2>
+        <dl>
+          <dt>↑ / ↓</dt><dd>Pump / dump the mark 5%</dd>
+          <dt>SPACE</dt><dd>Hold / resume drift</dd>
+          <dt>[ / ]</dt><dd>Volatility down / up 0.25%</dd>
+          <dt>/ or ENTER</dt><dd>Command line: <code>mark 120</code> · <code>vol 1.5</code> · <code>up</code> · <code>down</code> · <code>hold</code> · <code>go</code></dd>
+          <dt>1</dt><dd>TO THE MOON</dd>
+          <dt>2</dt><dd>MARKET CRASH</dd>
+          <dt>3</dt><dd>MARGIN CALL</dd>
+          <dt>4</dt><dd>AI SINGULARITY</dd>
+          <dt>5</dt><dd>THE ASSET KICKED</dd>
+          <dt>0 / ESC</dt><dd>Clear the event</dd>
+          <dt>F</dt><dd>Full screen</dd>
+          <dt>B</dt><dd>Replay the boot sequence</dd>
+          <dt>?</dt><dd>Show or hide this card</dd>
+        </dl>
+        <p>The dock buttons, price keys and commands reach the market when the link reads <b>QYRON LIVE</b>. In simulation they move a local mark. Chyron scenes stay in the booth tab.</p>
+      </div>
+    </div>
+  </body>
+</html>

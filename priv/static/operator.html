@@ -18,6 +18,10 @@
       <div class="network"><i aria-hidden="true">▥</i> TOO LATE <b>TV</b></div>
       <div class="feed"><em></em> <span id="signal">CONNECTING</span></div>
     </header>
+    <nav class="booth-tabs" aria-label="Booth views">
+      <a href="/operator" aria-current="page">Booth</a
+      ><a href="/terminal?boot=0">Trading terminal</a>
+    </nav>
     <main>
       <div class="eyebrow">DOCTOR BEEF SUPREME</div>
       <h1>Operator booth<span>.</span></h1>
@@ -58,6 +62,12 @@
               <button id="phrase-place" type="button" disabled>Place in draft</button>
               <button id="phrase-random" type="button" disabled>Random phrase + spot</button>
               <p id="phrase-status" role="status"></p>
+              <form id="phrase-add">
+                <h4>Add phrase</h4>
+                <label>Title (optional)<input id="phrase-title" maxlength="80" autocomplete="off"></label>
+                <label>Phrase<textarea id="phrase-text" rows="3" required></textarea></label>
+                <button id="phrase-save">Save to library</button>
+              </form>
             </details>
           </div>
           <form id="save-stack-form">

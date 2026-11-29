@@ -24,6 +24,41 @@ function setWidgets(widgets) {
   renderMixer();
 }
 
+function dragRow(event, row, from) {
+  if (event.button !== 0 || event.target.closest("button")) return;
+  const list = el("widget-stack"), startY = event.clientY;
+  let target = null, dragging = false;
+  const clear = () => list.querySelectorAll(".drop-before,.drop-after").forEach(r => r.classList.remove("drop-before", "drop-after"));
+  row.setPointerCapture(event.pointerId);
+  row.onpointermove = move => {
+    if (!dragging && Math.abs(move.clientY - startY) < 4) return;
+    dragging = true;
+    row.classList.add("dragging");
+    const rows = Array.from(list.children);
+    target = rows.length;
+    for (const [i, r] of rows.entries()) {
+      const box = r.getBoundingClientRect();
+      if (move.clientY < box.top + box.height / 2) { target = i; break; }
+    }
+    clear();
+    if (target === from || target === from + 1) return;
+    if (target < rows.length) rows[target].classList.add("drop-before");
+    else rows[rows.length - 1].classList.add("drop-after");
+  };
+  const finish = () => {
+    row.onpointermove = row.onpointerup = row.onpointercancel = null;
+    row.classList.remove("dragging");
+    clear();
+    if (!dragging || target === null || target === from || target === from + 1) return;
+    const next = [...effectiveStack()];
+    const [id] = next.splice(from, 1);
+    next.splice(target > from ? target - 1 : target, 0, id);
+    setWidgets(next);
+  };
+  row.onpointerup = finish;
+  row.onpointercancel = () => { dragging = false; finish(); };
+}
+
 function drawStack(widgets) {
   const list = el("widget-stack");
   const focused = document.activeElement;
@@ -33,6 +68,8 @@ function drawStack(widgets) {
     const row = document.createElement("li");
     const name = document.createElement("strong");
     name.textContent = widgetNames[id];
+    row.dataset.index = index;
+    row.onpointerdown = event => dragRow(event, row, index);
     row.append(name);
     for (const [step, glyph, title] of [[-1, "↑", "Send backward"], [1, "↓", "Bring forward"], [0, "×", "Remove"]]) {
       const button = document.createElement("button");

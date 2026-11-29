@@ -57,6 +57,31 @@ function initPhrasePicker() {
     status.textContent = title + " → draft scroll " + spot.selectedOptions[0].text;
   }
 
+  el("phrase-add").onsubmit = async event => {
+    event.preventDefault();
+    const text = el("phrase-text").value, title = el("phrase-title").value;
+    if (!text.trim()) return;
+    if (new TextEncoder().encode(text).length > 32767) {
+      status.textContent = "Phrases hold up to 32,767 bytes.";
+      return;
+    }
+    el("phrase-save").disabled = true;
+    try {
+      phrases = await api("operator/phrases", {title, text});
+      search.value = "";
+      filter();
+      list.selectedIndex = list.length - 1;
+      previewSelection();
+      random.disabled = !phrases.length;
+      el("phrase-text").value = el("phrase-title").value = "";
+      status.textContent = "Saved “" + phrases[phrases.length - 1].title + "” to the Pi · " + phrases.length + " phrases";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      el("phrase-save").disabled = false;
+    }
+  };
+
   search.oninput = filter;
   list.onchange = previewSelection;
   place.onclick = stagePhrase;
