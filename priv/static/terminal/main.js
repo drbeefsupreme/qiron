@@ -162,7 +162,8 @@
   const REKT_KICK = ["MARGIN CALL", "F IN THE CHAT", "RIP BOZO", "BLOOD BANK", "CODE RED", "NGMI"];
   const rektQueue = [];
   let rektSeen = null,
-    rektBusy = false;
+    rektBusy = false,
+    marketEpoch = null;
   function nextRekt() {
     if (rektBusy || !rektQueue.length) return;
     const e = rektQueue.shift();
@@ -200,6 +201,8 @@
   }
   Q.on("scene", (d) => {
     renderLeaders(d);
+    if (marketEpoch !== null && d.market_epoch !== marketEpoch) rektQueue.length = 0;
+    marketEpoch = d.market_epoch;
     const events = d.liquidations || [];
     const newest = events.reduce((max, e) => Math.max(max, e.seq), 0);
     if (rektSeen !== null) {

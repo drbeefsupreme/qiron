@@ -81,6 +81,16 @@ The first visit to the audience page asks for a trader name before trading. Name
 
 When a position is liquidated the market records the trader, side, leverage and lost stake. Phones show a toast, the trading terminal slams in a banner with rotating copy (LIQUIDATED, GOT WRECKED, IS REKT, DONATED BLOOD, BLED OUT, SPLATTERED) and adds the event to its live trades and cognition stream. Simultaneous liquidations queue. Add **Liquidation alerts** to any Chyron scene to flash the same alert on the panel, and **Leaderboard (top 3)** to show the three richest named traders by current equity, including unrealized P&L, abbreviated as K, M, B, T or Q PISS COIN. The audience page and terminal list the top five. Both widgets update on air like the price and quote fields.
 
+### Emergency trading reset
+
+The red **Emergency: reset trading** section under **Live oracle mark** wipes the game without restarting the booth. Press and hold **Hold 2 s to reset trading** for two seconds with the mouse, a finger or the Space key. Letting go early cancels. Clicks, Enter and short taps do nothing. The reset closes every open position and puts every seat back to 50,000 PISS COIN. It clears P&L charts, slug cooldowns, the liquidation feed and therefore the leaderboard and open interest. Trader names and seats stay, so phones stay signed in. The mark, drift, volatility, scenes and Chyron settings also stay. Check **Also forget player names** to send every phone back to the name prompt as well. Phones show **Market reset by the house** within two seconds. The terminal, stage and Chyron drop queued liquidation alerts and do not replay old ones.
+
+Before it resets, the booth saves the current show next to the show file as `show.etf.before-reset-YYYYMMDD-HHMMSS` and shows that name. On the Pi the folder is `~/.local/share/qiron`. To undo a reset:
+
+1. Stop the booth with one Ctrl+C and wait for it to exit.
+2. Copy the backup over the show file, for example `cp ~/.local/share/qiron/show.etf.before-reset-20261205-213000 ~/.local/share/qiron/show.etf`.
+3. Run `./start-booth` again.
+
 **Crack the screen** breaks the live picture into falling pieces for ten seconds. **Shooting stars** sends rainbow streaks and sparks across it for ten seconds. A new button press replaces the active one-shot. The underlying scene keeps playing. The **Archive frame splice** control inserts one photo for one compositor frame every five seconds in test mode or every minute in show mode. The first photo appears after one full interval. Select **Off** to stop it.
 
 The images are Victor Hugo King’s Dallas motorcade photograph from November 22, 1963, and the National Park Service view of the September 11 skyline with the Statue of Liberty in the foreground. The latter is credited to NPS employee Gene Kuziw in figure 16 of the Liberty Island inventory (printed page 61). Both were resized for the panel. [Library of Congress collection record](https://www.loc.gov/item/2004676894/) · [King rights statement](https://www.loc.gov/rr/print/res/489_king.html) · [National Park Service inventory](https://irma.nps.gov/DataStore/FileSource/Get/2188771)

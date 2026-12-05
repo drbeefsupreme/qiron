@@ -49,7 +49,7 @@ function showQuotes() {
   drawCandles(latestAccount, lev);
 }
 
-let renaming = false, lastRekt = null, rektQueue = [], rektShowing = false;
+let renaming = false, lastRekt = null, rektQueue = [], rektShowing = false, marketEpoch = null, resetTimer = 0;
 function nameGate(data) {
   const gate = el("name-gate"), open = data.name == null || renaming;
   if (open && gate.hidden) {
@@ -109,8 +109,21 @@ function queueRekt(events) {
   showRekt();
 }
 
+function noticeReset(epoch) {
+  if (marketEpoch !== null && epoch !== marketEpoch) {
+    rektQueue = [];
+    el("receipt").textContent = "";
+    el("error").textContent = "";
+    el("reset-toast").hidden = false;
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { el("reset-toast").hidden = true; }, 6000);
+  }
+  marketEpoch = epoch;
+}
+
 function account(data) {
   latestAccount = data;
+  noticeReset(data.market_epoch);
   nameGate(data);
   renderBoard(data);
   queueRekt(data.liquidations || []);

@@ -506,6 +506,10 @@
           }
         }
         splicePeriod = period;
+        if (scene && nextScene.market_epoch !== scene.market_epoch) {
+          pendingAlerts = [];
+          currentAlert = null;
+        }
         const recent = (nextScene.liquidations || []).filter(event => event.age_ms < 30000);
         if ((nextScene.widgets || []).includes("rekt")) {
           for (const event of recent.slice(0, 4).reverse()) {

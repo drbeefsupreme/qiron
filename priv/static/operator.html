@@ -12,6 +12,7 @@
     <script defer src="/phrase-picker.js"></script>
     <script defer src="/booth.js"></script>
     <script defer src="/app.js"></script>
+    <script defer src="/reset.js"></script>
   </head>
   <body data-view="operator">
     <header>
@@ -27,6 +28,7 @@
       <h1>Operator booth<span>.</span></h1>
       <div class="booth-console">
         <aside class="preset-sidebar">
+          <div class="preset-sticky">
           <h2 id="stacks-heading">Saved scenes</h2>
           <div id="preset-rail" role="group" aria-labelledby="stacks-heading" tabindex="-1"></div>
           <section class="mix-monitor">
@@ -35,6 +37,7 @@
             <p id="sd-preview" hidden>SD footage plays on the physical panel.</p>
             <p id="draft-status" role="status">Loading draft…</p>
           </section>
+          </div>
         </aside>
         <section class="ticket booth-panel">
           <div class="tickethead">
@@ -149,6 +152,21 @@
               required /></label
           ><button>Set price</button>
         </form>
+      </section>
+      <section class="ticket emergency" aria-labelledby="emergency-heading">
+        <div class="tickethead">
+          <h2 id="emergency-heading">Emergency: reset trading</h2>
+          <b>Cannot be undone from the booth</b>
+        </div>
+        <p>Closes every open position, puts every seat back to 50,000 PISS COIN and clears P&amp;L charts, slug cooldowns, liquidations and the leaderboard. Trader names, the mark, drift and scenes stay.</p>
+        <label class="emergency-option"><input id="reset-forget-names" type="checkbox"> Also forget player names</label>
+        <button type="button" id="reset-trading" aria-describedby="reset-hint"><span id="reset-fill" aria-hidden="true"></span><span id="reset-label">Hold 2 s to reset trading</span></button>
+        <p id="reset-hint">Press and hold with the mouse, a finger, or Space. Letting go early cancels.</p>
+        <p id="reset-status" role="status"></p>
+        <details>
+          <summary>Undo a reset</summary>
+          <p>Each reset first saves a backup next to the show file (normally <code>~/.local/share/qiron/show.etf</code>). To restore it, stop the booth with Ctrl+C, copy the backup over <code>show.etf</code>, then run <code>./start-booth</code> again.</p>
+        </details>
       </section>
       <section class="ticket brightness-panel">
         <div class="setting"><label>Brightness (0–255)<input id="brightness" type="number" min="0" max="255" required></label></div>

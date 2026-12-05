@@ -2,7 +2,14 @@
 const modeNames = {gif: "GIF", blood: "Blood Futures", intro: "Introduction", crow: "Dr. Crow", beef: "Dr. Beef Supreme"};
 const gifDirectories = {gifK: "koyaanisqatsi", gifO: "obama", gifF: "flag", gifD: "drugs", gifJ: "joker", gifS: "spooky", gifB: "subgenius", gifT: "transparent", gifA: "aj", gifP: "blue", gifH: "hank"};
 const edits = new Map();
-let draft, timer, writeTask, failedEdit, desiredPreset = null, switching = false, panelCurrent = false;
+let draft, timer, writeTask, failedEdit, desiredPreset = null, switching = false, panelCurrent = false, revealed = null;
+
+function revealPreset(button) {
+  const rail = el("preset-rail");
+  const top = button.offsetTop, bottom = top + button.offsetHeight;
+  if (top < rail.scrollTop) rail.scrollTop = top;
+  else if (bottom > rail.scrollTop + rail.clientHeight) rail.scrollTop = bottom - rail.clientHeight;
+}
 
 function draftStatus() {
   if (!draft) return;
@@ -14,6 +21,10 @@ function draftStatus() {
     const active = button.dataset.preset === selected;
     button.setAttribute("aria-pressed", String(active));
     button.tabIndex = active ? 0 : -1;
+    if (active && revealed !== selected) {
+      revealed = selected;
+      revealPreset(button);
+    }
   }
   const status = desiredPreset ? "Loading " + presetName(desiredPreset) + "…" :
     failedEdit ? "Draft has unsaved changes." :

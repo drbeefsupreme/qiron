@@ -32,6 +32,7 @@ defmodule Qiron.Market do
             ticker_seed: nil,
             liquidations: [],
             liquidation_seq: 0,
+            market_epoch: 0,
             ticker_prices: Enum.map(@tickers, &elem(&1, 2))
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
@@ -92,7 +93,7 @@ defmodule Qiron.Market do
     {:ok, writer} =
       Snapshot.start_link(path: path, write: Keyword.get(opts, :write, &Snapshot.write!/2))
 
-    {:ok, {restored, writer, arm_splice(%{cue: nil, save_pending: false})}}
+    {:ok, {restored, writer, arm_splice(%{cue: nil, save_pending: false, path: path})}}
   end
 
   def terminate(_, {s, writer, _}) do
@@ -146,6 +147,18 @@ defmodule Qiron.Market do
     {:reply, :ok, {s, writer, %{fx | save_pending: false}}}
   end
 
+  def handle_call({:reset_trading, forget_names}, _, {s, writer, fx})
+      when is_boolean(forget_names) do
+    backup = backup_path(fx.path)
+    Snapshot.write!(backup, s)
+    next = reset_trading(s, forget_names)
+    Snapshot.save(writer, next)
+    Snapshot.flush(writer)
+
+    {:reply, %{backup: backup, seats: map_size(next.players), epoch: next.market_epoch},
+     {next, writer, %{fx | save_pending: false}}}
+  end
+
   def handle_call(:splice_seconds, _, {s, _, _} = state), do: {:reply, s.splice_seconds, state}
 
   def handle_call(:splice_rearmed, _, {s, writer, fx}),
@@ -173,6 +186,32 @@ defmodule Qiron.Market do
   def handle_call(command, _, {s, writer, fx}) do
     {next, reply} = apply_command(command, s)
     {:reply, reply, {next, writer, persist(next, s, fx)}}
+  end
+
+  defp backup_path(path, attempt \\ 1) do
+    {{y, mo, d}, {h, mi, sec}} = :calendar.local_time()
+
+    stamp =
+      :io_lib.format("~4..0B~2..0B~2..0B-~2..0B~2..0B~2..0B", [y, mo, d, h, mi, sec])
+      |> IO.iodata_to_binary()
+
+    suffix = if attempt == 1, do: "", else: "-#{attempt}"
+    candidate = "#{path}.before-reset-#{stamp}#{suffix}"
+    if File.exists?(candidate), do: backup_path(path, attempt + 1), else: candidate
+  end
+
+  defp reset_trading(s, forget_names) do
+    at = System.system_time(:millisecond)
+
+    players =
+      Map.new(s.players, fn {id, p} ->
+        name = if forget_names, do: nil, else: p.name
+
+        {id,
+         Map.merge(fresh_player(s.mark), %{name: name, pnl_runs: PnlHistory.start([], at, 0)})}
+      end)
+
+    %{s | players: players, liquidations: [], market_epoch: s.market_epoch + 1}
   end
 
   defp tick_price(price, seed) do
@@ -664,7 +703,8 @@ defmodule Qiron.Market do
       seat: String.slice(id, 0, 6),
       name: p.name,
       leaderboard: leaderboard(s, 5),
-      liquidations: public_liquidations(s)
+      liquidations: public_liquidations(s),
+      market_epoch: s.market_epoch
     }
   end
 
@@ -712,6 +752,7 @@ defmodule Qiron.Market do
       layers: Display.layers(display),
       leaderboard: leaderboard(s, 5),
       liquidations: public_liquidations(s),
+      market_epoch: s.market_epoch,
       join_url: Display.join_url()
     }
 

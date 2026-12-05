@@ -8,7 +8,7 @@ defmodule Qiron.Web do
     at: "/",
     from: {:qiron, "priv/static"},
     only:
-      ~w(style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js position.js app.js booth.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif daniel.gif warren-buffett.gif archivo-black.ttf barlow-condensed.ttf terminal)
+      ~w(style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js position.js app.js booth.js reset.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif daniel.gif warren-buffett.gif archivo-black.ttf barlow-condensed.ttf terminal)
   )
 
   plug(:match)
@@ -80,6 +80,10 @@ defmodule Qiron.Web do
         %{"save_as" => name} when is_binary(name) ->
           {:save_as, name}
 
+        %{"reset_trading" => %{"confirm" => "RESET", "forget_names" => forget}}
+        when is_boolean(forget) ->
+          {:reset_trading, forget}
+
         %{"hold" => held} ->
           {:hold, held}
 
@@ -140,6 +144,7 @@ defmodule Qiron.Web do
 
     result =
       case command do
+        {:reset_trading, _} -> reset_trading(command)
         {kind, _} when kind in [:mark, :nudge, :hold, :volatility_bps] -> Market.call(command)
         :invalid -> :invalid
         other -> Qiron.Panel.command(other)
@@ -149,6 +154,11 @@ defmodule Qiron.Web do
   end
 
   match(_, do: send_resp(conn, 404, "Page not found"))
+
+  defp reset_trading(command) do
+    reset = Market.call(command, Market, 30_000)
+    %{reset | backup: Path.basename(reset.backup)} |> Map.put(:folder, Path.dirname(reset.backup))
+  end
 
   defp headers(conn, _) do
     conn
