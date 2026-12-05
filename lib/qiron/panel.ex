@@ -123,7 +123,7 @@ defmodule Qiron.Panel do
       {:ok, s} ->
         s =
           case frame do
-            {41, <<id, payload::binary>>} when id in [38, 43, 49] ->
+            {41, <<id, payload::binary>>} when id in [38, 43, 48, 49, 51, 52] ->
               %{s | staged_fields: Map.put(s.staged_fields, id, {id, payload})}
 
             _ ->
@@ -244,7 +244,7 @@ defmodule Qiron.Panel do
     staged = Enum.map(fields ++ lines ++ gif_fields ++ market_fields(data), &field/1)
 
     banners =
-      for {id, banner} <- [{"join", :join_banner}, {"callin", :callin_banner}],
+      for {id, banner} <- [{"callin", :callin_banner}],
           id in data.widgets,
           do: {41, banner}
 
@@ -271,7 +271,45 @@ defmodule Qiron.Panel do
         []
       end
 
-    charts ++ quotes ++ summary
+    join = if "join" in data.widgets, do: [{48, data.join_banner}], else: []
+    leaders = if "leader" in data.widgets, do: [leaders(data.leaderboard)], else: []
+    alerts = if "rekt" in data.widgets, do: [alerts(data.liquidations)], else: []
+    charts ++ quotes ++ summary ++ join ++ leaders ++ alerts
+  end
+
+  defp leaders(board) do
+    rows =
+      for entry <- Enum.take(board, 3),
+          into: <<>>,
+          do:
+            <<min(entry.balance_cents, 0xFFFFFFFFFFFFFFFF)::little-64,
+              wire_name(entry.name)::binary>>
+
+    {51, <<min(length(board), 3), rows::binary>>}
+  end
+
+  defp alerts(liquidations) do
+    recent =
+      liquidations
+      |> Enum.filter(&(&1.age_ms < 30_000))
+      |> Enum.take(4)
+      |> Enum.reverse()
+
+    rows =
+      for event <- recent, into: <<>> do
+        side = if event.side == "up", do: 1, else: 2
+        lost = min(event.lost_cents, 0xFFFFFFFFFFFFFFFF)
+
+        <<event.seq::little-32, side, event.leverage, lost::little-64,
+          wire_name(event.name)::binary>>
+      end
+
+    {52, <<length(recent), rows::binary>>}
+  end
+
+  defp wire_name(name) do
+    name = binary_part(name, 0, min(byte_size(name), 16))
+    <<byte_size(name), name::binary>>
   end
 
   defp chart(data) do
@@ -344,7 +382,6 @@ defmodule Qiron.Panel do
   end
 
   defp transmit(s, {41, :callin_banner}), do: transmit(s, field({50, Display.callin_banner!()}))
-  defp transmit(s, {41, :join_banner}), do: transmit(s, field({48, Display.join_banner!()}))
 
   defp transmit(%{port: port} = s, {method, payload}) do
     Port.command(port, <<254, method, byte_size(payload)::little-16, payload::binary>>)

@@ -159,8 +159,65 @@
     hideBanner();
     document.body.classList.remove("shake");
   });
+  const REKT_KICK = ["MARGIN CALL", "F IN THE CHAT", "RIP BOZO", "BLOOD BANK", "CODE RED", "NGMI"];
+  const rektQueue = [];
+  let rektSeen = null,
+    rektBusy = false;
+  function nextRekt() {
+    if (rektBusy || !rektQueue.length) return;
+    const e = rektQueue.shift();
+    rektBusy = true;
+    const side = e.side === "up" ? "LONG" : "SHORT";
+    showBanner(e.name + " " + e.verdict,
+      REKT_KICK[e.seq % 6] + " · " + side + " " + e.leverage + "× · −¤" + Q.fmt(e.lost_cents / 100) + " PISS COIN",
+      C.red, { hazard: true, secs: 3.4 });
+    banner.classList.add("rekt");
+    startFx("fall", C.red, 1.6);
+    clearTimeout(shakeTimer);
+    document.body.classList.add("shake");
+    shakeTimer = setTimeout(() => document.body.classList.remove("shake"), 900);
+    setTimeout(() => {
+      rektBusy = false;
+      nextRekt();
+    }, 3700);
+  }
+  function renderLeaders(d) {
+    $("t-join").textContent = d.join_url || "chyron.local:4000";
+    const rows = (d.leaderboard || []).map((row, i) => {
+      const li = document.createElement("li");
+      const who = Object.assign(document.createElement("span"), { textContent: i + 1 + " " + row.name });
+      const bal = Object.assign(document.createElement("b"), { textContent: "¤" + Q.abbr(row.balance_cents / 100) });
+      li.append(who, bal);
+      return li;
+    });
+    if (!rows.length) rows.push(Object.assign(document.createElement("li"), { className: "empty", textContent: "NO NAMED TRADERS YET" }));
+    const box = $("t-leaders");
+    const signature = rows.map((row) => row.textContent).join("|");
+    if (box.dataset.signature !== signature) {
+      box.dataset.signature = signature;
+      box.replaceChildren(...rows);
+    }
+  }
+  Q.on("scene", (d) => {
+    renderLeaders(d);
+    const events = d.liquidations || [];
+    const newest = events.reduce((max, e) => Math.max(max, e.seq), 0);
+    if (rektSeen !== null) {
+      for (const e of [...events].reverse()) {
+        if (e.seq <= rektSeen) continue;
+        rektQueue.push(e);
+        const side = e.side === "up" ? "LONG" : "SHORT";
+        if (Q.trade) Q.trade("sell rekt", "LIQUIDATED", e.name, side + " " + e.leverage + "× · −¤" + Q.fmt(e.lost_cents / 100), e.name + " " + e.verdict + " · position seized by the blood bank", "REKT");
+        if (Q.log) Q.log("rekt", e.name + " " + e.verdict.toLowerCase() + " · " + side.toLowerCase() + " " + e.leverage + "× · −¤" + Q.fmt(e.lost_cents / 100));
+      }
+      while (rektQueue.length > 6) rektQueue.shift();
+    }
+    rektSeen = Math.max(rektSeen ?? 0, newest);
+    nextRekt();
+  });
+
   Q.on("move", (pct) => {
-    if (Math.abs(pct) < 0.02 || m.mode !== "normal") return;
+    if (Math.abs(pct) < 0.02 || m.mode !== "normal" || rektBusy) return;
     showBanner(pct > 0 ? "PUMP" : "DUMP", Q.signed(pct * 100) + "% · CROW-BLOOD ¤" + Q.fmt(m.mark), pct > 0 ? C.green : C.red, { small: true, secs: 1.6 });
     startFx(pct > 0 ? "rise" : "fall", pct > 0 ? C.green : C.red, 1.6);
   });

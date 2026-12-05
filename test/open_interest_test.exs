@@ -8,6 +8,8 @@ defmodule Qiron.OpenInterestTest do
     pid = start_supervised!({Market, path: Path.join(dir, "show"), tick: false})
     call = &Market.call(&1, pid)
     assert %{long_oi_cents: 0, short_oi_cents: 0} = call.(:stage)
+    call.({:name, "one", "One"})
+    call.({:name, "two", "Two"})
     call.({:trade, "one", "up", 2})
     call.({:trade, "two", "down", 3})
     assert %{long_oi_cents: 10_000_000, short_oi_cents: 15_000_000} = call.(:panel)

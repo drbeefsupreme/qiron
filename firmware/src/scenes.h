@@ -84,6 +84,71 @@ inline void banner(Surface& s, const char* text, uint32_t elapsed, int top, rgb2
     }
 }
 
+inline void coins(char* label, size_t size, uint64_t cents) {
+    const char suffix[] = "KMBTQ";
+    uint64_t value = cents / 100;
+    if (value < 1000) {
+        snprintf(label, size, "%llu", (unsigned long long)value);
+        return;
+    }
+    uint64_t scale = 1000;
+    unsigned power = 0;
+    while (power < 4 && value / scale >= 1000) {
+        scale *= 1000;
+        ++power;
+    }
+    unsigned long long whole = value / scale;
+    unsigned tenth = (value % scale) * 10 / scale;
+    if (whole < 100 && tenth) snprintf(label, size, "%llu.%u%c", whole, tenth, suffix[power]);
+    else snprintf(label, size, "%llu%c", whole, suffix[power]);
+}
+
+inline void leaders(Surface& s, const display::Leaders& board) {
+    static const rgb24 medals[] = {{255,216,74},{200,214,229},{224,141,82}};
+    const rgb24 gold(255,216,74);
+    int rows = board.count ? board.count : 1;
+    s.fillRectangle(61, 0, 127, 8 + 8*rows, ink);
+    s.setFont(font5x7);
+    s.drawString(64, 1, gold, "TOP TRADERS");
+    if (!board.count) s.drawString(64, 9, grid, "NO TRADES");
+    for (int i = 0; i < board.count; ++i) {
+        const auto& row = board.rows[i];
+        int y = 9 + 8*i;
+        char rank[2] = {char('1' + i), 0}, value[24], name[17];
+        coins(value, sizeof(value), row.cents);
+        int valueX = 128 - 5*int(strlen(value));
+        int room = std::max(0, (valueX - 72) / 5);
+        snprintf(name, sizeof(name), "%.*s", room, row.name);
+        s.drawString(62, y, medals[i], rank);
+        s.drawString(69, y, paper, name);
+        s.drawString(valueX, y, mint, value);
+    }
+}
+
+constexpr uint32_t alertMs = 4000;
+
+inline void liquidation(Surface& s, const display::Alert& alert, uint32_t elapsed) {
+    static const char* const kickers[] = {"MARGIN CALL","F IN THE CHAT","RIP BOZO","BLOOD BANK","CODE RED","NGMI"};
+    static const char* const verdicts[] = {"LIQUIDATED","GOT WRECKED","IS REKT","DONATED BLOOD","BLED OUT","SPLATTERED"};
+    const rgb24 yellow(255,240,168), blood(110,0,14), white(255,255,255);
+    bool flash = elapsed < 1200 && (elapsed / 100) % 2 == 0;
+    bool blink = (elapsed / 250) % 2 == 0;
+    s.fillRectangle(0, 26, 127, 75, flash ? paper : blood);
+    s.drawRectangle(0, 26, 127, 75, blink ? scarlet : yellow);
+    unsigned copy = alert.seq % 6;
+    auto centered = [&](fontChoices font, int width, int y, rgb24 color, const char* text) {
+        s.setFont(font);
+        s.drawString((128 - width * int(strlen(text))) / 2, y, color, text);
+    };
+    char detail[48], lost[24];
+    coins(lost, sizeof(lost), alert.lostCents);
+    snprintf(detail, sizeof(detail), "%s %uX -%s", alert.side == 1 ? "LONG" : "SHORT", alert.leverage, lost);
+    centered(font5x7, 5, 28, flash ? scarlet : yellow, kickers[copy]);
+    centered(font8x13, 8, 37, flash ? ink : white, alert.name);
+    centered(font8x13, 8, 51, flash ? scarlet : (blink ? yellow : scarlet), verdicts[copy]);
+    centered(font5x7, 5, 66, flash ? ink : paper, detail);
+}
+
 inline void ticker(Surface& background, const uint32_t* quotes, uint32_t elapsed) {
     static const char* const names[] = {"PISSCOIN","PRICECOIN","BONER","FARTCOIN","ROGUE","CROW"};
     static const rgb24 colors[] = {{255,216,74},{84,207,255},{255,119,183},{169,236,92},{193,142,255},{255,146,89}};

@@ -84,6 +84,12 @@ char exactFile[241], preparedFile[241];
 display::Chart chart{};
 display::Market market{};
 bool hasMarket;
+display::Leaders leaders{};
+display::Alerts alerts{};
+display::Alert pending[4], currentAlert;
+uint8_t pendingCount;
+bool alertShowing;
+uint32_t alertStarted;
 
 
 uint8_t preset = 4;
@@ -386,6 +392,37 @@ void setChart(const Chart& value) {
     dirty = true;
 }
 
+void setLeaders(const Leaders& value) {
+    leaders = value;
+    dirty = true;
+}
+
+void setAlerts(const Alerts& value) {
+    for (unsigned i = 0; i < value.count; ++i) {
+        bool seen = false;
+        for (unsigned j = 0; j < alerts.count; ++j) seen |= alerts.items[j].seq == value.items[i].seq;
+        if (seen) continue;
+        if (pendingCount == 4) {
+            memmove(pending, pending + 1, sizeof(pending[0]) * 3);
+            --pendingCount;
+        }
+        pending[pendingCount++] = value.items[i];
+    }
+    alerts = value;
+}
+
+static void advanceAlerts(uint32_t now) {
+    if (alertShowing && now - alertStarted < scenes::alertMs) return;
+    if (alertShowing) dirty = true;
+    alertShowing = pendingCount > 0;
+    if (!alertShowing) return;
+    currentAlert = pending[0];
+    memmove(pending, pending + 1, sizeof(pending[0]) * (pendingCount - 1));
+    --pendingCount;
+    alertStarted = now;
+    dirty = true;
+}
+
 void cancelFile() {
     if (*preparedFile || preparedPreset >= 0) spare->decoder.close();
     preparedDirectory.close();
@@ -570,7 +607,7 @@ void effect(uint8_t method) {
 static void compose(uint32_t now) {
     while (background.isSwapPending()) {}
     compositor::render(background, stack, fades.sample(now), started, now, sdSurface.backBuffer(), chart, market, quotes, joinText, callinText,
-                       filmPlayer, filmCaches, [](uint8_t id, rgb24* pixels) {
+                       leaders, alertShowing ? &currentAlert : nullptr, now - alertStarted, filmPlayer, filmCaches, [](uint8_t id, rgb24* pixels) {
         if (id == 5 && demoVisible) compositor::drawLine(demo, pixels, 1, 11);
         else if (!hasText[id]) return;
         else if (id < 3) {
@@ -605,12 +642,13 @@ void tick() {
         }
     }
     if (now - lastComposition >= 33) {
+        advanceAlerts(now);
         bool changed = dirty || fades.needsFrame() || cues.needsFrame(now);
         compositor::layers(stack, [&](uint8_t id) {
             int slot = filmSlot(id);
             if (slot >= 0)
                 changed |= filmCaches.entries[slot].frame != &films::frameAt(filmLibrary[slot], now-started[id]);
-            if (id == 7 || id == 14 || id == 16 || id == 17 || (id >= 8 && id < 14 && (hasText[id-8] || (id == 13 && demoVisible)))) changed = true;
+            if (id == 7 || id == 14 || id == 16 || id == 17 || (id == 21 && alertShowing) || (id >= 8 && id < 14 && (hasText[id-8] || (id == 13 && demoVisible)))) changed = true;
         });
         if (changed) compose(now);
         else lastComposition = now;

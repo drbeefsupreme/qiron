@@ -2,7 +2,7 @@ import os
 
 from playwright.sync_api import expect, sync_playwright
 
-from show import show
+from show import show, sign_in
 
 
 with show() as (url, password, panel), sync_playwright() as pw:
@@ -18,6 +18,7 @@ with show() as (url, password, panel), sync_playwright() as pw:
         mark(100)
         phone = browser.new_page(viewport={"width": 390, "height": 844})
         phone.goto(url)
+        sign_in(phone, side)
         phone.locator("#" + button).click()
         expect(phone.locator("#side")).to_have_text(side + " · 1×")
         entry = 100 + delta * 10

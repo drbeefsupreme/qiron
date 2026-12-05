@@ -6,6 +6,7 @@ defmodule Qiron.Market do
   @max_mark 1_000_000
   @slug 5_000_000
   @cooldown_ms 300_000
+  @verdicts ["LIQUIDATED", "GOT WRECKED", "IS REKT", "DONATED BLOOD", "BLED OUT", "SPLATTERED"]
   @tickers [
     {"PISSCOIN", "#FFD84A", 1250},
     {"PRICECOIN", "#54CFFF", 2400},
@@ -29,6 +30,8 @@ defmodule Qiron.Market do
             candles: [],
             splice_seconds: 0,
             ticker_seed: nil,
+            liquidations: [],
+            liquidation_seq: 0,
             ticker_prices: Enum.map(@tickers, &elem(&1, 2))
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
@@ -204,11 +207,36 @@ defmodule Qiron.Market do
     {s, account(s, id, p, at)}
   end
 
+  defp apply_command({:name, id, raw}, s) do
+    {s, p, at} = seat(s, id)
+
+    case trader_name(raw) do
+      nil ->
+        {s, :invalid_name}
+
+      name ->
+        key = String.downcase(name)
+
+        if Enum.any?(s.players, fn {other, q} ->
+             other != id and q.name != nil and String.downcase(q.name) == key
+           end) do
+          {s, :duplicate_name}
+        else
+          p = %{p | name: name}
+          s = %{s | players: Map.put(s.players, id, p)}
+          {s, account(s, id, p, at)}
+        end
+    end
+  end
+
   defp apply_command({:trade, id, side, leverage}, s)
        when side in ["up", "down", "flat"] and leverage in 1..50 do
     {s, p, at} = seat(s, id)
 
     cond do
+      p.name == nil ->
+        {s, :name_required}
+
       p.refill_at != nil ->
         {s, :liquidated}
 
@@ -226,6 +254,7 @@ defmodule Qiron.Market do
     {s, p, at} = seat(s, id)
 
     cond do
+      p.name == nil -> {s, :name_required}
       p.side == "flat" or p.position_id != position -> {s, :position_changed}
       p.leverage == leverage -> {s, account(s, id, p, at)}
       true -> settle_position(s, id, p, p.side, leverage, at)
@@ -388,9 +417,9 @@ defmodule Qiron.Market do
   defp observe_players(s, mark) do
     at = System.system_time(:millisecond)
 
-    players =
-      Map.new(s.players, fn {id, p} ->
-        p =
+    {players, events} =
+      Enum.map_reduce(s.players, [], fn {id, p}, events ->
+        next =
           cond do
             p.refill_at ->
               refill_when_due(p, mark, at)
@@ -415,18 +444,87 @@ defmodule Qiron.Market do
               end
           end
 
-        {id, p}
+        events =
+          if next.refill_at != nil and p.refill_at == nil,
+            do: [liquidation_event(id, p, at) | events],
+            else: events
+
+        {{id, next}, events}
       end)
 
-    %{s | players: players}
+    {feed, seq} =
+      events
+      |> Enum.sort_by(& &1.name)
+      |> Enum.reduce({s.liquidations, s.liquidation_seq}, fn event, {feed, seq} ->
+        {[Map.put(event, :seq, seq + 1) | feed], seq + 1}
+      end)
+
+    %{
+      s
+      | players: Map.new(players),
+        liquidations: Enum.take(feed, 20),
+        liquidation_seq: seq
+    }
+  end
+
+  defp liquidation_event(id, p, at) do
+    %{
+      name: p.name || "SEAT " <> String.upcase(String.slice(id, 0, 4)),
+      side: p.side,
+      leverage: p.leverage,
+      lost_cents: p.bank,
+      at: at
+    }
+  end
+
+  defp trader_name(raw) when is_binary(raw) and byte_size(raw) <= 256 do
+    if String.valid?(raw) do
+      name =
+        raw
+        |> String.normalize(:nfkd)
+        |> String.replace(~r/\s+/u, " ")
+        |> String.replace(~r/[^\x20-\x7E]/u, "")
+        |> String.replace(~r/ +/, " ")
+        |> String.trim()
+
+      if String.length(name) in 1..16, do: name
+    end
+  end
+
+  defp trader_name(_), do: nil
+
+  defp leaderboard(s, count) do
+    s.players
+    |> Enum.filter(fn {_, p} -> p.name != nil end)
+    |> Enum.map(fn {_, p} ->
+      %{name: p.name, balance_cents: equity(p, s.mark), side: p.side, leverage: p.leverage}
+    end)
+    |> Enum.sort_by(&{-&1.balance_cents, String.downcase(&1.name)})
+    |> Enum.take(count)
+  end
+
+  defp public_liquidations(s) do
+    now = System.system_time(:millisecond)
+
+    s.liquidations
+    |> Enum.take(10)
+    |> Enum.map(fn event ->
+      event
+      |> Map.take([:seq, :name, :side, :leverage, :lost_cents])
+      |> Map.merge(%{
+        age_ms: max(0, now - event.at),
+        verdict: Enum.at(@verdicts, rem(event.seq, length(@verdicts)))
+      })
+    end)
   end
 
   defp fresh_player(mark),
-    do: %{side: "flat", bank: @slug, entry: mark, leverage: 1, refill_at: nil}
+    do: %{side: "flat", bank: @slug, entry: mark, leverage: 1, refill_at: nil, name: nil}
 
   defp refill_when_due(%{refill_at: deadline} = p, mark, at)
        when is_integer(deadline) and deadline <= at do
-    Map.put(fresh_player(mark), :pnl_runs, PnlHistory.start(p.pnl_runs, deadline, 0))
+    %{fresh_player(mark) | name: p.name}
+    |> Map.put(:pnl_runs, PnlHistory.start(p.pnl_runs, deadline, 0))
   end
 
   defp refill_when_due(p, _, _), do: p
@@ -504,6 +602,8 @@ defmodule Qiron.Market do
         p =
           if p.side == "flat", do: p, else: Map.put_new_lazy(p, :position_id, &new_position_id/0)
 
+        p = Map.put_new(p, :name, nil)
+
         {id, refill_when_due(p, s.mark, at)}
       end)
 
@@ -564,7 +664,10 @@ defmodule Qiron.Market do
       quotes_cents: quotes,
       leverage: p.leverage,
       refill_in: remaining,
-      seat: String.slice(id, 0, 6)
+      seat: String.slice(id, 0, 6),
+      name: p.name,
+      leaderboard: leaderboard(s, 5),
+      liquidations: public_liquidations(s)
     }
   end
 
@@ -609,7 +712,10 @@ defmodule Qiron.Market do
       short_oi_cents: short_oi,
       held: s.held,
       volatility_bps: s.volatility_bps,
-      layers: Display.layers(display)
+      layers: Display.layers(display),
+      leaderboard: leaderboard(s, 5),
+      liquidations: public_liquidations(s),
+      join_url: Display.join_url()
     }
 
     Enum.reduce(display.widgets, scene, fn

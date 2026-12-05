@@ -1696,3 +1696,51 @@ body[data-mode="margin"] .fx-vignette {
 @keyframes hazard {
   to { background-position: 5.66vh 0; }
 }
+
+.t-board {
+  margin-top: 6px;
+  font: 700 11px/1.35 var(--mono);
+}
+.t-board small {
+  display: block;
+  color: var(--dim, #7a8b99);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-board small b {
+  color: var(--acc, #38e8ff);
+}
+.t-board ol {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.t-board li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #fff;
+}
+.t-board li:nth-child(1) span { color: #ffd84a; }
+.t-board li:nth-child(2) span { color: #c8d6e5; }
+.t-board li:nth-child(3) span { color: #e08d52; }
+.t-board li b { color: #4cf19c; }
+.t-board li.empty { color: var(--dim, #7a8b99); }
+.t-board li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ev.rekt h2 {
+  color: #ff2a4f;
+  font-size: 7vw;
+}
+.tr.rekt {
+  border-color: #ff2a4f;
+  background: rgba(255, 42, 79, 0.18);
+}
+.ln.k-rekt b {
+  color: #ff2a4f;
+}

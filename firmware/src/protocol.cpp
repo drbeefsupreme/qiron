@@ -16,7 +16,7 @@ static uint16_t length, offset;
 static uint8_t payload[maxText + 6];
 struct Draft {
     display::Mode mode;
-    bool ready, hasFields, hasStack, hasChart, hasQuotes, hasMarket, stopped;
+    bool ready, hasFields, hasStack, hasChart, hasQuotes, hasMarket, hasLeaders, hasAlerts, stopped;
     char join[241], callin[121];
     display::Stack stack;
     uint32_t quotes[6];
@@ -27,6 +27,8 @@ struct Draft {
     char path[241];
     display::Chart chart;
     display::Market market;
+    display::Leaders leaders;
+    display::Alerts alerts;
 };
 static Draft draft{};
 DMAMEM static char stagedText[6][maxText + 1];
@@ -35,7 +37,7 @@ static void abortDraft() {
     draft.ready = false;
     display::cancelFile();
 }
-static bool valid, liveJoinConfigured, liveCallinConfigured, liveChart, liveMarket, liveQuotes;
+static bool valid, liveJoinConfigured, liveCallinConfigured, liveChart, liveMarket, liveQuotes, liveLeaders, liveAlerts;
 
 void reset() {
     if (state != State::idle && (state == State::method || method == 40 || method == 41 || method == 42)) abortDraft();
@@ -62,6 +64,8 @@ static bool fieldLength(uint8_t id, uint16_t size) {
     if (id == 48) return size > 0 && size <= 240;
     if (id == 49) return size == 20;
     if (id == 50) return size >= 1 && size <= 120;
+    if (id == 51) return size >= 1 && size <= 1 + 3 * 25;
+    if (id == 52) return size >= 1 && size <= 1 + 4 * 31;
     return false;
 }
 
@@ -91,6 +95,50 @@ static bool parseChart(const uint8_t* bytes, uint16_t size, display::Chart& char
     return true;
 }
 
+static bool readName(const uint8_t*& p, const uint8_t* end, char* name) {
+    if (p >= end) return false;
+    unsigned length = *p++;
+    if (length < 1 || length > 16 || p + length > end) return false;
+    for (unsigned i = 0; i < length; ++i) {
+        if (p[i] < 32 || p[i] > 126) return false;
+        name[i] = char(p[i]);
+    }
+    name[length] = 0;
+    p += length;
+    return true;
+}
+
+static bool parseLeaders(const uint8_t* bytes, uint16_t size, display::Leaders& leaders) {
+    const uint8_t *p = bytes + 1, *end = bytes + size;
+    leaders.count = bytes[0];
+    if (leaders.count > 3) return false;
+    for (unsigned i = 0; i < leaders.count; ++i) {
+        if (p + 8 > end) return false;
+        leaders.rows[i].cents = wide(p);
+        p += 8;
+        if (!readName(p, end, leaders.rows[i].name)) return false;
+    }
+    return p == end;
+}
+
+static bool parseAlerts(const uint8_t* bytes, uint16_t size, display::Alerts& alerts) {
+    const uint8_t *p = bytes + 1, *end = bytes + size;
+    alerts.count = bytes[0];
+    if (alerts.count > 4) return false;
+    for (unsigned i = 0; i < alerts.count; ++i) {
+        auto& alert = alerts.items[i];
+        if (p + 14 > end) return false;
+        alert.seq = word(p);
+        alert.side = p[4];
+        alert.leverage = p[5];
+        alert.lostCents = wide(p + 6);
+        p += 14;
+        if (alert.side < 1 || alert.side > 2 || alert.leverage < 1 || alert.leverage > 50) return false;
+        if (!readName(p, end, alert.name)) return false;
+    }
+    return p == end;
+}
+
 static bool validPath(const char* path, uint16_t size) {
     if (strncmp(path, "/gifs/", 6) || strchr(path, '\\') || strstr(path, "/../") ||
         strstr(path, "/./") || memchr(path, 0, size)) return false;
@@ -114,6 +162,8 @@ static bool acceptsField(uint8_t id) {
     if (id == 49) return includes(15) || includes(16);
     if (id == 48) return includes(14);
     if (id == 50) return includes(17);
+    if (id == 51) return includes(20);
+    if (id == 52) return includes(21);
     return includes(0);
 }
 
@@ -199,6 +249,26 @@ static bool field(uint8_t id, uint8_t* bytes, uint16_t size, bool staged) {
             display::setMarket(market);
             liveMarket = true;
         }
+    } else if (id == 51) {
+        display::Leaders leaders{};
+        if (!parseLeaders(bytes, size, leaders)) return false;
+        if (staged) {
+            draft.leaders = leaders;
+            draft.hasLeaders = true;
+        } else {
+            display::setLeaders(leaders);
+            liveLeaders = true;
+        }
+    } else if (id == 52) {
+        display::Alerts alerts{};
+        if (!parseAlerts(bytes, size, alerts)) return false;
+        if (staged) {
+            draft.alerts = alerts;
+            draft.hasAlerts = true;
+        } else {
+            display::setAlerts(alerts);
+            liveAlerts = true;
+        }
     } else if (id == 50) {
         for (unsigned i = 0; i < size; ++i)
             if (bytes[i] < 32 || bytes[i] > 126) return false;
@@ -235,7 +305,8 @@ static bool field(uint8_t id, uint8_t* bytes, uint16_t size, bool staged) {
                 if ((widget == 1 && !liveChart) || (widget == 14 && !liveJoinConfigured) ||
                     (widget == 17 && !liveCallinConfigured) ||
                     ((widget == 7 || widget == 16) && !liveQuotes) ||
-                    ((widget == 15 || widget == 16) && !liveMarket)) return false;
+                    ((widget == 15 || widget == 16) && !liveMarket) ||
+                    (widget == 20 && !liveLeaders) || (widget == 21 && !liveAlerts)) return false;
             }
             display::setStack(stack);
         }
@@ -255,6 +326,8 @@ static bool take() {
     if ((includes(15) || includes(16)) && !draft.hasMarket) return false;
     if (includes(14) && !draft.join[0]) return false;
     if (includes(17) && !draft.callin[0]) return false;
+    if (includes(20) && !draft.hasLeaders) return false;
+    if (includes(21) && !draft.hasAlerts) return false;
     if (*draft.path && !display::prepareFile(draft.path)) return false;
     display::beginTake();
     display::setMode(draft.mode);
@@ -271,6 +344,14 @@ static bool take() {
     if (draft.hasMarket) {
         liveMarket = true;
         display::setMarket(draft.market);
+    }
+    if (draft.hasLeaders) {
+        liveLeaders = true;
+        display::setLeaders(draft.leaders);
+    }
+    if (draft.hasAlerts) {
+        liveAlerts = true;
+        display::setAlerts(draft.alerts);
     }
     if (draft.callin[0]) {
         display::setCallin(draft.callin);

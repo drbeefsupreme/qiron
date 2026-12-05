@@ -111,8 +111,8 @@ with tempfile.TemporaryDirectory() as work:
                 send(43, quotes[:-1], False)
                 send(43, quotes + b"x", False)
                 send(44, bytes([0, 100, *range(20)]))
-                for layout in ([0], [0, 0, 20], [0, 0, 5, 5], [101, 0], [0, 101],
-                               [0, 0, *range(21)]):
+                for layout in ([0], [0, 0, 22], [0, 0, 5, 5], [101, 0], [0, 101],
+                               [0, 0, *range(23)]):
                     send(44, bytes(layout), False)
                 send(45, bytes([101, 0]), False)
                 send(45, bytes([0, 101]), False)
@@ -161,6 +161,37 @@ with tempfile.TemporaryDirectory() as work:
                     send(40, bytes([0]))
                     send(41, bytes([method]) + payload, False)
                     send(42, b"", False)
+                leaders = bytes([2]) + struct.pack("<Q", 5000000) + bytes([7]) + b"DR CROW" + struct.pack("<Q", 2**64-1) + bytes([1]) + b"x"
+                alerts = bytes([1]) + struct.pack("<IBBQ", 9, 2, 50, 5000000) + bytes([3]) + b"BOB"
+                send(44, bytes([0,0,20]), False)
+                send(44, bytes([0,0,21]), False)
+                row = bytes([1]) + struct.pack("<Q", 1)
+                for bad in [b"", bytes([4]), row + bytes([0]), row + bytes([17]) + b"A"*17, row + bytes([2]) + b"A\n",
+                            row + bytes([2]) + b"A\x80", leaders + b"x", leaders[:-1], bytes([4]) + (struct.pack("<Q",1) + bytes([16]) + b"A"*16)*3]:
+                    send(51, bad, False)
+                for side, lev in [(0,5),(3,5),(1,0),(1,51)]:
+                    send(52, bytes([1]) + struct.pack("<IBBQ", 1, side, lev, 1) + bytes([1]) + b"A", False)
+                for bad in [b"", bytes([5]), alerts + b"x", alerts[:-1], bytes([1]) + struct.pack("<IBBQ", 1, 1, 1, 1) + bytes([0])]:
+                    send(52, bad, False)
+                send(51, bytes([0]))
+                send(51, leaders)
+                send(52, bytes([0]))
+                send(52, alerts)
+                send(44, bytes([0,0,20,21]))
+                send(40, bytes([0]))
+                send(41, bytes([44,0,0,20]))
+                send(41, bytes([52]) + alerts, False)
+                send(42, b"", False)
+                for missing in ([51, *leaders], [52, *alerts]):
+                    send(40, bytes([0]))
+                    send(41, bytes([44,0,0,20,21]))
+                    send(41, bytes(missing))
+                    send(42, b"", False)
+                send(40, bytes([0]))
+                send(41, bytes([44,0,0,20,21]))
+                send(41, bytes([51]) + leaders)
+                send(41, bytes([52]) + alerts)
+                send(42, b"")
         finally:
             os.close(slave)
             os.close(master)
@@ -186,6 +217,9 @@ with tempfile.TemporaryDirectory() as work:
             b"quotes 0 0 0 0 0 0", b"fx 100 0", b"burst 1 2271560481", b"splice 60", b"burst 2 0", b"splice 5", b"splice 0", b"beginTake", b"mode 4",
             b"stack 10 20 0 5 6 9 1 7", b"source -1 /gifs/joker/caw.gif 0",
             b"chart 12300 92 4 1 12300", b"quotes 0 5 48 7816 255 4294967295",
-            b"speed 1 42", b"start 1 -1 SCROLL", b"endTake"
+            b"speed 1 42", b"start 1 -1 SCROLL", b"endTake",
+            b"leaders 0", b"leaders 2 5000000 DR CROW|18446744073709551615 x", b"alerts 0", b"alerts 1 9 2 50 5000000 BOB",
+            b"stack 0 0 20 21", b"beginTake", b"mode 0", b"stack 0 0 20 21",
+            b"leaders 2 5000000 DR CROW|18446744073709551615 x", b"alerts 1 9 2 50 5000000 BOB", b"endTake"
         ]
 print("Framed USB protocol passed over a pseudo-terminal")

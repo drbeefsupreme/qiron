@@ -71,3 +71,17 @@ void display::preparePreset(uint8_t folder) { fprintf(stderr, "prepare preset %u
 void display::applySource(int folder, const char* path, bool stopped) {
     fprintf(stderr, "source %d %s %u\n", folder, path, unsigned(stopped));
 }
+void display::setLeaders(const Leaders& leaders) {
+    fprintf(stderr, "leaders %u", leaders.count);
+    for (unsigned i = 0; i < leaders.count; ++i)
+        fprintf(stderr, "%s%llu %s", i ? "|" : " ", (unsigned long long)leaders.rows[i].cents, leaders.rows[i].name);
+    fputc('\n', stderr);
+}
+void display::setAlerts(const Alerts& alerts) {
+    fprintf(stderr, "alerts %u", alerts.count);
+    for (unsigned i = 0; i < alerts.count; ++i) {
+        const auto& a = alerts.items[i];
+        fprintf(stderr, " %u %u %u %llu %s", a.seq, a.side, a.leverage, (unsigned long long)a.lostCents, a.name);
+    }
+    fputc('\n', stderr);
+}

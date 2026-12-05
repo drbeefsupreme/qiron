@@ -24,6 +24,7 @@ struct FilmCaches {
 template<class Scroll>
 void render(scenes::Surface& background, const display::Stack& stack, Levels levels, const uint32_t* started,
             uint32_t now, const rgb24* sdPixels, const display::Chart& chart, const display::Market& market, const uint32_t* quotes, const char* joinText, const char* callinText,
+            const display::Leaders& leaders, const display::Alert* alert, uint32_t alertElapsed,
             films::Player& filmPlayer, FilmCaches& filmCaches, Scroll scroll) {
     background.fillScreen({0,0,0});
     auto* pixels = background.backBuffer();
@@ -40,7 +41,11 @@ void render(scenes::Surface& background, const display::Stack& stack, Levels lev
             scenes::ticker(background, quotes, now-started[id]);
         } else if (id == 17) {
             scenes::banner(background, callinText, now-started[id], 87, {0,0,0});
-        } else scroll(id-8, pixels);
+        } else if (id == 20) {
+            scenes::leaders(background, leaders);
+        } else if (id == 21) {
+            if (alert) scenes::liquidation(background, *alert, alertElapsed);
+        } else if (id >= 8 && id < 14) scroll(id-8, pixels);
     });
     compositor::effects(pixels, levels.melt, levels.hue, now);
 }

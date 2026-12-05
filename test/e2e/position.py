@@ -2,7 +2,7 @@ import os
 
 from playwright.sync_api import expect, sync_playwright
 
-from show import show
+from show import show, sign_in
 
 
 with show() as (url, password, panel), sync_playwright() as pw:
@@ -17,6 +17,7 @@ with show() as (url, password, panel), sync_playwright() as pw:
     mark(100)
     phone = browser.new_page(viewport={"width": 390, "height": 844})
     phone.goto(url)
+    sign_in(phone, "Position")
     card = phone.locator("#pos-card")
     expect(card).to_have_attribute("data-state", "flat")
     phone.locator("#leverage").fill("5")

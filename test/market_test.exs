@@ -7,6 +7,8 @@ defmodule Qiron.MarketTest do
     opts = [path: Path.join(dir, "show"), tick: false]
     pid = start_supervised!({Market, opts})
     call = &Market.call(&1, pid)
+    call.({:name, "a", "Alpha"})
+    call.({:name, "b", "Beta"})
     call.({:trade, "a", "up", 5})
     call.({:trade, "b", "down", 1})
     call.({:mark, 11_000})
@@ -41,6 +43,7 @@ defmodule Qiron.MarketTest do
     opts = [path: Path.join(dir, "show"), tick: false]
     pid = start_supervised!({Market, opts})
     call = &Market.call(&1, pid)
+    call.({:name, "seat", "Seat"})
     %{position_id: id} = call.({:trade, "seat", "up", 1})
     call.({:mark, 11_000})
     assert :invalid = call.({:leverage, "seat", id, 51})
@@ -76,6 +79,7 @@ defmodule Qiron.MarketTest do
     assert Enum.at(flat.quotes_cents["up"], 0) == nil
     assert Enum.at(flat.quotes_cents["up"], 2) == 6666
     assert Enum.at(flat.quotes_cents["down"], 2) == 13_334
+    call.({:name, "seat", "Seat"})
     assert %{liquidation_cents: 6666, entry_cents: 10_000} = call.({:trade, "seat", "up", 3})
 
     call.({:mark, 6667})
@@ -102,6 +106,7 @@ defmodule Qiron.MarketTest do
     pid = start_supervised!({Market, path: path, tick: false})
     call = &Market.call(&1, pid)
     assert Enum.at(call.({:account, "seat"}).quotes_cents["up"], 49) == 9900
+    call.({:name, "seat", "Seat"})
     assert %{liquidation_cents: 9900} = call.({:trade, "seat", "up", 50})
     call.({:mark, 9901})
     assert %{side: "up", piss_coin: 0.01} = call.({:account, "seat"})
@@ -125,6 +130,8 @@ defmodule Qiron.MarketTest do
     pid = start_supervised!({Market, path: path, tick: false})
     assert %{piss_coin: 50_000.0, refill_in: nil} = Market.call({:account, "a"}, pid)
     assert :invalid = Market.call({:refill, "a"}, pid)
+
+    Market.call({:name, "a", "Alpha"}, pid)
 
     for bad <- [0, 51, 1.5, "50", nil],
         do: assert(:invalid == Market.call({:trade, "a", "up", bad}, pid))
@@ -203,6 +210,7 @@ defmodule Qiron.MarketTest do
     assert :ok = call.({:take, 5})
     assert %{mode: "intro"} = call.(:stage)
     assert :ok = call.({:mode, "blood"})
+    call.({:name, "viewer", "Viewer"})
     call.({:trade, "viewer", "down", 5})
     assert :ok = call.({:take, 7})
     assert %{mode: "blood", down: 1, candles: candles} = call.(:stage)

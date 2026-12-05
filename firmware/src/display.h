@@ -4,7 +4,7 @@
 
 namespace display {
 enum class Mode : uint8_t { gif, blood, intro, crow, beef };
-constexpr uint8_t widgetCount = 20;
+constexpr uint8_t widgetCount = 22;
 struct Stack { uint8_t count, ids[widgetCount], melt, hue; };
 void setJoin(const char* glyphs);
 void setCallin(const char* text);
@@ -18,6 +18,12 @@ struct Market {
     uint64_t longCents, shortCents;
 };
 void setMarket(const Market& market);
+struct Leader { uint64_t cents; char name[17]; };
+struct Leaders { uint8_t count; Leader rows[3]; };
+void setLeaders(const Leaders& leaders);
+struct Alert { uint32_t seq; uint8_t side, leverage; uint64_t lostCents; char name[17]; };
+struct Alerts { uint8_t count; Alert items[4]; };
+void setAlerts(const Alerts& alerts);
 struct Candle { uint32_t open, high, low, close; };
 struct Chart {
     uint32_t mark, bullish, bearish;

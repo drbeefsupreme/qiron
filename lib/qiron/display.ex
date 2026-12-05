@@ -1,5 +1,5 @@
 defmodule Qiron.Display do
-  @ids ~w(sd chart intro crow beef peter santa ticker line1 line2 line3 line4 line5 lineF join price interest callin snake daniel)
+  @ids ~w(sd chart intro crow beef peter santa ticker line1 line2 line3 line4 line5 lineF join price interest callin snake daniel leader rekt)
        |> Enum.with_index()
        |> Map.new()
   @gif_widgets ~w(sd line1 line2 line3 line4 line5 lineF)
@@ -49,9 +49,66 @@ defmodule Qiron.Display do
 
   def widget_id(widget), do: Map.fetch!(@ids, widget)
 
+  def join_url do
+    case System.get_env("QYRON_JOIN_URL") do
+      url when url in [nil, ""] ->
+        port = System.get_env("PORT", "4000")
+
+        case lan_address() do
+          nil -> "chyron.local:" <> port
+          address -> address <> ":" <> port
+        end
+
+      url ->
+        url
+    end
+  end
+
+  def lan_address do
+    {:ok, interfaces} = :inet.getifaddrs()
+    routed = default_route_interfaces()
+
+    interfaces
+    |> Enum.flat_map(fn {name, options} ->
+      name = List.to_string(name)
+      flags = Keyword.get(options, :flags, [])
+
+      for {:addr, {a, b, _, _} = ip} <- options,
+          :up in flags and :running in flags and :loopback not in flags,
+          not String.starts_with?(name, ~w(docker br- veth virbr lo tun tap wg zt tailscale)),
+          a == 10 or (a == 172 and b in 16..31) or (a == 192 and b == 168),
+          do: {interface_rank(name, routed), name, ip}
+    end)
+    |> Enum.min(fn -> nil end)
+    |> case do
+      nil -> nil
+      {_, _, ip} -> ip |> :inet.ntoa() |> List.to_string()
+    end
+  end
+
+  defp interface_rank(name, routed) do
+    cond do
+      name in routed -> 0
+      String.starts_with?(name, "wlan") -> 1
+      String.starts_with?(name, ["eth", "en"]) -> 2
+      true -> 3
+    end
+  end
+
+  defp default_route_interfaces do
+    case File.read("/proc/net/route") do
+      {:ok, table} ->
+        for line <- tl(String.split(table, "\n", trim: true)),
+            [name, "00000000" | _] <- [String.split(line)],
+            do: name
+
+      {:error, _} ->
+        []
+    end
+  end
+
   def join_banner! do
-    url = System.get_env("QYRON_JOIN_URL")
-    url = if url in [nil, ""], do: "chyron.local:4000", else: url
+    url = join_url()
 
     line =
       [

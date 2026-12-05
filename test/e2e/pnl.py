@@ -3,7 +3,7 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 
-from show import show
+from show import show, sign_in
 
 
 with show() as (url, password, panel), sync_playwright() as playwright:
@@ -18,6 +18,7 @@ with show() as (url, password, panel), sync_playwright() as playwright:
     operator({"hold": True})
     operator({"mark": 100})
     page.goto(url)
+    sign_in(page, "Pnl")
     expect(page.locator("#blood-price")).to_have_text("100.00")
     page.locator("#leverage").press("End")
     page.locator("#up").click()

@@ -72,6 +72,14 @@ class Panel:
             ), f"Missing method {method} with {len(payload)} payload bytes"
 
 
+def sign_in(phone, name):
+    expect(phone.locator("#name-gate")).to_be_visible()
+    phone.locator("#trader-name").fill(name)
+    phone.get_by_role("button", name="Start trading").click()
+    expect(phone.locator("#name-gate")).to_be_hidden()
+    expect(phone.locator("#trader")).to_have_text(name)
+
+
 @contextlib.contextmanager
 def show():
     with tempfile.TemporaryDirectory() as directory:
@@ -158,6 +166,7 @@ def rehearse(browser, url, password, panel):
     audience = [browser.new_page(viewport={"width": 390, "height": 844}) for _ in range(2)]
     for phone, side in zip(audience, ("up", "down")):
         phone.goto(url)
+        sign_in(phone, "Bull" if side == "up" else "Bear")
         expect(phone.locator("#balance")).to_have_text("50,000.00")
         if side == "up":
             phone.locator("#leverage").press("End")
@@ -328,7 +337,7 @@ def rehearse(browser, url, password, panel):
     panel.expect(42, b"", start)
     expect(stage.locator("#stage-title")).to_have_text("House mix")
     live = request.get(url + "/api/stage").json()
-    assert "chyron.local:4000" in live["join_banner"] and live["preset_name"] == "House mix"
+    assert live["join_url"] in live["join_banner"] and live["preset_name"] == "House mix"
     start = len(panel.frames)
     operator.locator("#widget-choice").select_option("callin")
     operator.locator("#add-widget").click()

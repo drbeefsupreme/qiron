@@ -61,6 +61,11 @@ defmodule Qiron.Web do
     )
   end
 
+  post "/api/name" do
+    {conn, id} = seat(conn)
+    respond(conn, Market.call({:name, id, conn.body_params["name"]}))
+  end
+
   post "/api/refill" do
     {conn, id} = seat(conn)
     respond(conn, Market.call({:refill, id}))
@@ -237,6 +242,15 @@ defmodule Qiron.Web do
 
   defp respond(conn, :duplicate_preset_name),
     do: send_resp(conn, 422, "A saved scene already has that name.")
+
+  defp respond(conn, :invalid_name),
+    do: send_resp(conn, 422, "Use 1 to 16 letters, numbers or symbols for your trader name.")
+
+  defp respond(conn, :duplicate_name),
+    do: send_resp(conn, 422, "Another trader already took that name.")
+
+  defp respond(conn, :name_required),
+    do: send_resp(conn, 409, "Pick a trader name before trading.")
 
   defp respond(conn, :invalid), do: send_resp(conn, 422, "Invalid command")
   defp respond(conn, :ok), do: respond(conn, %{ok: true})

@@ -246,6 +246,59 @@
     lettering(g, fonts.small, "#fe4455", "SHORT " + notional(scene.short_oi_cents), 66, 78);
   }
 
+  function coins(cents) {
+    const value = Math.floor(Number(cents ?? 0) / 100);
+    if (value < 1000) return String(value);
+    const suffix = "KMBTQ";
+    let scale = 1000, power = 0;
+    while (power < 4 && value / scale >= 1000) {
+      scale *= 1000;
+      ++power;
+    }
+    const whole = Math.floor(value / scale), tenth = Math.floor(value % scale * 10 / scale);
+    return whole < 100 && tenth ? whole + "." + tenth + suffix[power] : whole + suffix[power];
+  }
+
+  const medals = ["#ffd84a", "#c8d6e5", "#e08d52"];
+  function leaders(g, board) {
+    const rows = (board || []).slice(0, 3);
+    g.fillStyle = "#050811";
+    g.fillRect(61, 0, 67, 9 + 8 * Math.max(1, rows.length));
+    lettering(g, fonts.small, "#ffd84a", "TOP TRADERS", 64, 1);
+    if (!rows.length) lettering(g, fonts.small, "#253b41", "NO TRADES", 64, 9);
+    rows.forEach((row, i) => {
+      const value = coins(row.balance_cents), valueX = 128 - 5 * value.length;
+      const room = Math.max(0, Math.floor((valueX - 72) / 5));
+      lettering(g, fonts.small, medals[i], String(i + 1), 62, 9 + 8 * i);
+      lettering(g, fonts.small, "#f8efc9", ascii(row.name).slice(0, room), 69, 9 + 8 * i);
+      lettering(g, fonts.small, "#4cf19c", value, valueX, 9 + 8 * i);
+    });
+  }
+
+  const ascii = text => Array.from(String(text ?? ""), ch => ch >= " " && ch <= "~" ? ch : "?").join("");
+  const kickers = ["MARGIN CALL", "F IN THE CHAT", "RIP BOZO", "BLOOD BANK", "CODE RED", "NGMI"];
+  const verdicts = ["LIQUIDATED", "GOT WRECKED", "IS REKT", "DONATED BLOOD", "BLED OUT", "SPLATTERED"];
+  const alertMs = 4000;
+  function liquidation(g, alert, elapsed) {
+    const flash = elapsed < 1200 && Math.floor(elapsed / 100) % 2 === 0;
+    const blink = Math.floor(elapsed / 250) % 2 === 0;
+    g.fillStyle = flash ? "#f8efc9" : "#6e000e";
+    g.fillRect(0, 26, 128, 50);
+    g.fillStyle = blink ? "#fe4455" : "#fff0a8";
+    g.fillRect(0, 26, 128, 1);
+    g.fillRect(0, 75, 128, 1);
+    g.fillRect(0, 26, 1, 50);
+    g.fillRect(127, 26, 1, 50);
+    const copy = alert.seq % 6;
+    const centered = (font, y, color, text) =>
+      lettering(g, font, color, text, Math.floor((128 - font.w * text.length) / 2), y);
+    const detail = (alert.side === "up" ? "LONG " : "SHORT ") + alert.leverage + "X -" + coins(alert.lost_cents);
+    centered(fonts.small, 28, flash ? "#fe4455" : "#fff0a8", kickers[copy]);
+    centered(fonts.large, 37, flash ? "#050811" : "#fff", ascii(alert.name).slice(0, 16));
+    centered(fonts.large, 51, flash ? "#fe4455" : blink ? "#fff0a8" : "#fe4455", verdicts[copy]);
+    centered(fonts.small, 66, flash ? "#050811" : "#f8efc9", detail);
+  }
+
   const scrollFonts = [fonts.bold, fonts.normal, fonts.large, fonts.side, fonts.small, fonts.small];
   const scrollRows = [43, 19, 67, 91, 91, 1];
   function scroll(g, index, layer, travel) {
@@ -358,6 +411,7 @@
     let scene, visible = [], layers = [], motion = [], request = 0, previousFrame = -Infinity;
     let destroyed = false, tickerStart = null;
     let cueStart = 0, spliceStart = 0, splicePeriod = 0, lastSlot = 0;
+    let knownAlerts = null, pendingAlerts = [], currentAlert = null, alertStart = 0;
 
     function render(now) {
       request = requestAnimationFrame(render);
@@ -384,6 +438,15 @@
           banner(g, scene.join_banner, elapsed, 0, "#080d1c");
         } else if (id === "callin") {
           banner(g, scene.callin_banner || "TELETHON CALL-IN", elapsed, 87, "#000");
+        } else if (id === "leader") {
+          leaders(g, scene.leaderboard);
+        } else if (id === "rekt") {
+          if (currentAlert && now - alertStart >= alertMs) currentAlert = null;
+          if (!currentAlert && pendingAlerts.length) {
+            currentAlert = pendingAlerts.shift();
+            alertStart = now;
+          }
+          if (currentAlert) liquidation(g, currentAlert, now - alertStart);
         } else if (id === "ticker") {
           ticker(g, scene.tickers, now - tickerStart);
         } else if (Object.prototype.hasOwnProperty.call(films, id)) {
@@ -443,6 +506,16 @@
           }
         }
         splicePeriod = period;
+        const recent = (nextScene.liquidations || []).filter(event => event.age_ms < 30000);
+        if ((nextScene.widgets || []).includes("rekt")) {
+          for (const event of recent.slice(0, 4).reverse()) {
+            if (knownAlerts && knownAlerts.has(event.seq)) continue;
+            if (!knownAlerts && event.age_ms > alertMs) continue;
+            pendingAlerts.push(event);
+            if (pendingAlerts.length > 4) pendingAlerts.shift();
+          }
+          knownAlerts = new Set(recent.map(event => event.seq));
+        }
         scene = nextScene;
         const widgets = scene.widgets || legacy[scene.mode] || [scene.mode];
         if (widgets.includes("ticker") || widgets.includes("interest")) tickerStart ??= now;

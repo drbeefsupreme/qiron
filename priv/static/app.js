@@ -49,8 +49,71 @@ function showQuotes() {
   drawCandles(latestAccount, lev);
 }
 
+let renaming = false, lastRekt = null, rektQueue = [], rektShowing = false;
+function nameGate(data) {
+  const gate = el("name-gate"), open = data.name == null || renaming;
+  if (open && gate.hidden) {
+    const input = el("trader-name");
+    input.value = data.name || localStorage.getItem("qyron-name") || "";
+    el("name-title").textContent = data.name ? "Rename your trader" : "Pick your trader name";
+    gate.hidden = false;
+    input.focus();
+  } else if (!open) gate.hidden = true;
+  el("trader").textContent = data.name || "—";
+}
+function renderBoard(data) {
+  const list = el("leaderboard");
+  const rows = (data.leaderboard || []).map((row, i) => {
+    const item = document.createElement("li"), who = document.createElement("span"), coin = document.createElement("span");
+    who.textContent = (i + 1) + ". " + row.name;
+    coin.textContent = fmt(row.balance_cents / 100);
+    item.classList.toggle("me", row.name === data.name);
+    item.append(who, coin);
+    return item;
+  });
+  if (!rows.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No traders yet";
+    rows.push(empty);
+  }
+  const signature = rows.map(row => row.className + row.textContent).join("|");
+  if (list.dataset.signature !== signature) {
+    list.dataset.signature = signature;
+    list.replaceChildren(...rows);
+  }
+}
+function showRekt() {
+  if (rektShowing || !rektQueue.length) return;
+  const event = rektQueue.shift();
+  rektShowing = true;
+  el("rekt-name").textContent = event.name + " " + event.verdict;
+  el("rekt-detail").textContent = (event.side === "up" ? "Long " : "Short ") + event.leverage + "× · −" +
+    fmt(event.lost_cents / 100) + " PISS COIN";
+  const toast = el("rekt-toast");
+  toast.hidden = false;
+  setTimeout(() => {
+    toast.hidden = true;
+    rektShowing = false;
+    showRekt();
+  }, 3500);
+}
+function queueRekt(events) {
+  const newest = events.reduce((max, event) => Math.max(max, event.seq), 0);
+  if (lastRekt !== null) {
+    for (const event of [...events].reverse()) if (event.seq > lastRekt) rektQueue.push(event);
+    rektQueue = rektQueue.slice(-4);
+  } else {
+    rektQueue = events.filter(event => event.age_ms < 4000).reverse();
+  }
+  lastRekt = Math.max(lastRekt ?? 0, newest);
+  showRekt();
+}
+
 function account(data) {
   latestAccount = data;
+  nameGate(data);
+  renderBoard(data);
+  queueRekt(data.liquidations || []);
   if (!resizing && !leverageEdit && data.side !== "flat") {
     el("leverage").value = data.leverage;
   }
@@ -59,12 +122,13 @@ function account(data) {
   el("balance").textContent = fmt(data.piss_coin);
   el("blood-price").textContent = fmt(data.mark_cents / 100);
   drawPnl(data);
-  el("leverage").disabled = busted || (busy && !resizing);
+  const unnamed = data.name == null;
+  el("leverage").disabled = unnamed || busted || (busy && !resizing);
   if (busted) el("receipt").textContent = "";
   renderPosition(data);
   el("close").disabled = busy || resizing;
   for (const side of ["up", "down"]) {
-    el(side).disabled = busy || resizing || busted || data.side === side;
+    el(side).disabled = unnamed || busy || resizing || busted || data.side === side;
     el(side).setAttribute("aria-pressed", String(data.side === side));
   }
 }
@@ -140,6 +204,27 @@ if (view === "audience") {
     } finally {
       resizing = false;
       account(latestAccount);
+    }
+  };
+  el("rename").onclick = () => {
+    renaming = true;
+    if (latestAccount) nameGate(latestAccount);
+  };
+  el("name-gate").onsubmit = async (e) => {
+    e.preventDefault();
+    const name = el("trader-name").value;
+    el("name-save").disabled = true;
+    el("name-error").textContent = "";
+    try {
+      const data = await api("name", {name});
+      localStorage.setItem("qyron-name", data.name);
+      renaming = false;
+      ++version;
+      account(data);
+    } catch (error) {
+      el("name-error").textContent = error.message;
+    } finally {
+      el("name-save").disabled = false;
     }
   };
   el("pnl-run").onchange = () => { if (latestAccount) drawPnl(latestAccount); };

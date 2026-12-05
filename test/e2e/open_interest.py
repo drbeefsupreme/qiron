@@ -13,6 +13,8 @@ def rehearse(url, password, panel, playwright):
     def set_booth(data):
         assert booth.post("/api/operator", headers={"x-qiron": "1"}, data=data).ok
 
+    assert phone.post("/api/name", headers={"x-qiron": "1"}, data={"name": "Wire"}).ok
+
     def trade(side):
         assert phone.post("/api/trade", headers={"x-qiron": "1"}, data={"side": side, "leverage": 50}).ok
 

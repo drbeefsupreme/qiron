@@ -16,6 +16,15 @@
     <span class="connection"><i aria-hidden="true"></i><span id="signal">Connecting</span></span>
   </header>
   <main>
+    <form class="name-gate" id="name-gate" hidden>
+      <h2 id="name-title">Pick your trader name</h2>
+      <p>It goes on the Chyron leaderboard, and on the big screen if you get liquidated.</p>
+      <label for="trader-name">Trader name</label>
+      <input id="trader-name" name="name" maxlength="16" autocomplete="nickname" autocapitalize="characters" spellcheck="false" required placeholder="e.g. BLOOD BARON">
+      <button type="submit" id="name-save">Start trading</button>
+      <p class="name-error" id="name-error" role="alert"></p>
+    </form>
+    <div class="rekt-toast" id="rekt-toast" role="status" aria-live="polite" hidden><b id="rekt-name"></b><span id="rekt-detail"></span></div>
     <section class="poster" aria-labelledby="title">
       <div class="screenprint" aria-hidden="true"></div>
       <div class="horizon" aria-hidden="true"></div>
@@ -57,6 +66,7 @@
     </section>
     <section class="desk" aria-label="Trading controls">
       <div class="wallet">
+        <p class="trader"><span id="trader">—</span> <button type="button" id="rename">Rename</button></p>
         <h2>Balance</h2>
         <strong id="balance">—</strong>
         <span class="currency"><i aria-hidden="true">₱</i> PISS COIN</span>
@@ -80,6 +90,10 @@
           </button>
         </div>
       </div>
+    </section>
+    <section class="board" aria-labelledby="board-title">
+      <h2 id="board-title">Top traders</h2>
+      <ol id="leaderboard"><li>No traders yet</li></ol>
     </section>
     <section class="performance" aria-labelledby="pnl-title">
       <div class="pnl-head"><div><h2 id="pnl-title">Your P&amp;L</h2><span id="pnl-value">—</span> <small>PISS COIN · <span id="pnl-slug">—</span></small></div>

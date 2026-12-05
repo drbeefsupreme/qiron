@@ -14,7 +14,7 @@ stageLines.forEach((id, i) => {
   stageText.append(term, value);
 });
 
-const widgetNames = {sd: "Panel SD", chart: "Candlestick chart", price: "Baby Blood price", interest: "Open interest and ticker", ticker: "Ticker", join: "Audience join banner", callin: "Telethon call-in", ...stageTitles};
+const widgetNames = {sd: "Panel SD", chart: "Candlestick chart", price: "Baby Blood price", interest: "Open interest and ticker", ticker: "Ticker", join: "Audience join banner", callin: "Telethon call-in", leader: "Leaderboard", rekt: "Liquidation alerts", ...stageTitles};
 let previousWidgets;
 
 function renderStage(data) {
@@ -66,4 +66,14 @@ function renderStage(data) {
     if (text) hasText = true;
   });
   el("stage-scrolls").hidden = !hasText;
+  const board = el("stage-leaders");
+  board.hidden = !widgets.includes("leader");
+  const rows = (data.leaderboard || []).slice(0, 3).map((row, i) =>
+    (i + 1) + ". " + row.name + " · " + fmt(row.balance_cents / 100));
+  const ranking = rows.length ? rows.join("   ") : "No traders yet";
+  if (board.lastElementChild.textContent !== ranking) board.lastElementChild.textContent = ranking;
+  const rekt = el("stage-rekt"), latest = (data.liquidations || [])[0];
+  rekt.hidden = !widgets.includes("rekt");
+  const verdict = latest ? latest.name + " " + latest.verdict : "No liquidations yet";
+  if (rekt.lastElementChild.textContent !== verdict) rekt.lastElementChild.textContent = verdict;
 }

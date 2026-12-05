@@ -33,6 +33,18 @@ int main(int argc, char** argv) {
     display::Market market{13050,5000000,250000000};
     if (const char* cents = getenv("RENDER_LONG_CENTS")) market.longCents = strtoull(cents,nullptr,10);
     if (const char* cents = getenv("RENDER_SHORT_CENTS")) market.shortCents = strtoull(cents,nullptr,10);
+    display::Leaders leaders{3,{{512345678,"DR CROW"},{5000000,"HORSE GIRL 2000"},{99999,"x"}}};
+    if (const char* list = getenv("RENDER_LEADER_CENTS")) {
+        static char copy[256];
+        strncpy(copy, list, sizeof(copy)-1);
+        leaders.count = 0;
+        for (char* word = strtok(copy, ","); word && leaders.count < 3; word = strtok(nullptr, ","))
+            leaders.rows[leaders.count++].cents = strtoull(word, nullptr, 10);
+    }
+    display::Alert alert{7,1,50,5000000,"BABY BLOOD BOB"};
+    const char* alertMs = getenv("RENDER_ALERT_MS");
+    if (const char* name = getenv("RENDER_ALERT_NAME")) snprintf(alert.name, sizeof(alert.name), "%s", name);
+    if (const char* seq = getenv("RENDER_ALERT_SEQ")) alert.seq = strtoul(seq, nullptr, 10);
     const char* callin = getenv("RENDER_CALLIN");
     if (!callin) callin = "TELETHON CALL-IN";
     display::Stack stack{};
@@ -42,7 +54,8 @@ int main(int argc, char** argv) {
     }
     compositor::Levels levels{strtof(argv[2],nullptr),strtof(argv[3],nullptr)};
     auto render = [&](uint32_t ms) {
-        compositor::render(panel, stack, levels, started, ms, sd, chart, market, quotes, "SAMPLE BANNER", callin, player, caches,
+        compositor::render(panel, stack, levels, started, ms, sd, chart, market, quotes, "SAMPLE BANNER", callin,
+            leaders, alertMs ? &alert : nullptr, alertMs ? strtoul(alertMs, nullptr, 10) : 0, player, caches,
             [&](uint8_t, rgb24* pixels) { compositor::drawLine(line,pixels); });
     };
     if (!strcmp(argv[4], "fade")) {
@@ -69,6 +82,13 @@ int main(int argc, char** argv) {
         panel.fillScreen({0,0,0});
         panel.setFont(font5x7);
         panel.drawString(0,88,{255,240,168},argv[5]);
+        fwrite(panel.backBuffer(),sizeof(rgb24),128*96,stdout);
+        return 0;
+    }
+    if (!strcmp(argv[4], "text") && argc == 11) {
+        panel.fillScreen({0,0,0});
+        panel.setFont(atoi(argv[5]) == 8 ? font8x13 : font5x7);
+        panel.drawString(atoi(argv[6]),atoi(argv[7]),{uint8_t(atoi(argv[8])),uint8_t(atoi(argv[9])),uint8_t(atoi(argv[10]))},getenv("RENDER_TEXT"));
         fwrite(panel.backBuffer(),sizeof(rgb24),128*96,stdout);
         return 0;
     }

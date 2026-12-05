@@ -13,6 +13,7 @@ defmodule Qiron.PnlHistoryTest do
              call.({:account, "seat"})
 
     assert start == at
+    call.({:name, "seat", "Seat"})
     assert %{pnl_runs: [%{id: 1}]} = call.({:trade, "seat", "up", 2})
     call.({:mark, 11_000})
     call.({:mark, 10_500})
@@ -59,6 +60,7 @@ defmodule Qiron.PnlHistoryTest do
            } = Market.call({:account, "seat"}, pid)
 
     assert :invalid = Market.call({:refill, "seat"}, pid)
+    Market.call({:name, "seat", "Seat"}, pid)
     Market.call({:trade, "seat", "down", 3}, pid)
     Market.call({:mark, 9_900}, pid)
     assert %{pnl_runs: [_, %{points: points}]} = Market.call({:account, "seat"}, pid)
