@@ -356,6 +356,22 @@ def rehearse(browser, url, password, panel):
     operator.locator("#add-widget").click()
     expect(operator.locator("#widget-stack li").last).to_contain_text("Solid Snake")
 
+    start = len(panel.frames)
+    operator.locator("#gif-source").select_option("daniel")
+    expect(operator.locator("#take-live")).to_be_enabled()
+    assert panel_state()["widgets"][0] == "daniel"
+    operator.keyboard.press("Alt+Enter")
+    panel.expect(42, b"", start)
+    assert any(method == 41 and data[0] == 44 and data[3] == 19 and 18 in data[4:]
+               for method, data in panel.frames[start:])
+    expect(stage.locator("#stage-daniel")).to_have_text("Daniel")
+    assert request.get(url + "/api/stage").json()["widgets"][0] == "daniel"
+    assert stage.request.get(url + "/daniel.gif").body().startswith(b"GIF")
+    operator.get_by_role("button", name="Remove · Daniel", exact=True).click()
+    operator.locator("#widget-choice").select_option("daniel")
+    operator.locator("#add-widget").click()
+    expect(operator.locator("#widget-stack li").last).to_contain_text("Daniel")
+
 
 
 if __name__ == "__main__":

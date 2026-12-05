@@ -37,7 +37,8 @@ output.mkdir(parents=True, exist_ok=True)
 lines = ["#pragma once"]
 films = [(2, "intro", "telethon.gif", 128), (3, "crow", "dr-crow.gif", 96),
          (4, "beef", "dr-beef.gif", 96), (5, "peter", "peter-thiel.gif", 96),
-         (6, "santa", "santa.gif", 96), (18, "snake", "solid-snake.gif", 96)]
+         (6, "santa", "santa.gif", 96), (18, "snake", "solid-snake.gif", 96),
+         (19, "daniel", "daniel.gif", 96)]
 for widget, name, file, width in films:
     gif = (assets / file).read_bytes()
     if gif[:3] != b"GIF" or gif[6:10] != bytes([width, 0, 96, 0]):
