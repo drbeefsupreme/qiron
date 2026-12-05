@@ -14,11 +14,12 @@ with show() as (url, password, panel), sync_playwright() as pw:
         assert booth.post("/api/operator", headers=headers, data={"mark": value}).ok
 
     assert booth.post("/api/operator", headers=headers, data={"hold": True}).ok
-    for button, side, delta in [("up", "Long", 1), ("down", "Short", -1)]:
+    pages = [("/", ""), ("/advanced?boot=0", "Pro")]
+    for (path, suffix), (button, side, delta) in [(p, c) for p in pages for c in [("up", "Long", 1), ("down", "Short", -1)]]:
         mark(100)
         phone = browser.new_page(viewport={"width": 390, "height": 844})
-        phone.goto(url)
-        sign_in(phone, side)
+        phone.goto(url + path)
+        sign_in(phone, side + suffix)
         phone.locator("#" + button).click()
         expect(phone.locator("#side")).to_have_text(side + " · 1×")
         entry = 100 + delta * 10
@@ -42,4 +43,4 @@ with show() as (url, password, panel), sync_playwright() as pw:
         expect(phone.locator("#side")).to_have_text("Flat")
         phone.close()
     browser.close()
-    print("Long and short positions resized in both directions, preserved equity, and survived reload.")
+    print("On the simple and advanced pages, long and short positions resized in both directions, preserved equity, and survived reload.")

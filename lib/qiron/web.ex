@@ -17,6 +17,7 @@ defmodule Qiron.Web do
   plug(:dispatch)
 
   get("/", do: page(conn, "audience"))
+  get("/advanced", do: page(conn, "advanced"))
   get("/stage", do: page(conn, "stage"))
   get("/operator", do: page(conn, "operator"))
   get("/terminal", do: page(conn, "terminal"))

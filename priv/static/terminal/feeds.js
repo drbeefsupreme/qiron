@@ -19,7 +19,7 @@
       rate = 1.2e6;
     Q.every(20, (t, dt) => {
       set("h-mark", fmt(m.mark));
-      $("h-mark").parentElement.classList.toggle("down", m.mark < m.open);
+      $("h-mark")?.parentElement.classList.toggle("down", m.mark < m.open);
       set("h-ratio", (Q.audience() * 100).toFixed(2) + "%");
       set("h-fair", Math.round(30 + Q.audience() * 30 + Math.sin(t * 0.7) * 2) + "¢");
       set("h-conf", (99.99 + Math.random() * 0.0099).toFixed(4) + "%");
@@ -35,7 +35,7 @@
       set("t-micro", String(Math.floor(micro)).padStart(4, "0").slice(0, 4));
       const sess = m.mark - m.open;
       set("t-chg", (sess >= 0 ? "▲ " : "▼ ") + Q.signed(sess) + " (" + Q.signed((sess / m.open) * 100) + "%) SESSION");
-      $("t-chg").classList.toggle("down", sess < 0);
+      $("t-chg")?.classList.toggle("down", sess < 0);
       document.body.classList.toggle("is-held", m.held);
       set("t-spin", (Q.torusSpin || 0).toFixed(1) + "°");
       set("t-psi", (0.5 + Math.sin(t * 1.3) * 0.4 + Math.random() * 0.01).toFixed(3));
@@ -46,7 +46,7 @@
       rate += (target - rate) * Math.min(1, dt * 1.5);
       pnl += rate * dt;
       set("w-pnl", (pnl >= 0 ? "+¤" : "−¤") + fmt(Math.abs(pnl)));
-      $("w-pnl").classList.toggle("red", pnl < pnlStart * 0.999);
+      $("w-pnl")?.classList.toggle("red", pnl < pnlStart * 0.999);
       const ar = Math.abs(rate);
       set("w-rate", (rate < 0 ? "−" : "") + "¤" + (ar > 1e9 ? (ar / 1e9).toFixed(2) + "B" : ar > 1e6 ? (ar / 1e6).toFixed(2) + "M" : fmt(ar, 0)) + "/s");
       set("w-tr", (72 + Math.random() * 8 * m.vol).toFixed(1));
@@ -61,7 +61,8 @@
       set("s-down-n", "▼ SHORT OI · " + m.down + " POS");
       set("d-vol", "±" + (m.volBps / 100).toFixed(2) + "%");
       set("d-hold", m.held ? "RESUME" : "HOLD");
-      $("s-bar").style.width = (Q.audience() * 100).toFixed(1) + "%";
+      const bar = $("s-bar");
+      if (bar) bar.style.width = (Q.audience() * 100).toFixed(1) + "%";
 
       const sig = $("t-signal");
       const f = Q.audience();
@@ -73,16 +74,18 @@
       if (m.mode === "singularity") (label = "OBEY"), (cls = "signal weird");
       if (m.mode === "kick") label = "KICK = BUY";
       set("t-signal", label);
-      if (sig.className !== cls) sig.className = cls;
+      if (sig && sig.className !== cls) sig.className = cls;
 
       set("sys-fps", Q.fps.toFixed(0));
     });
 
     Q.on("link", (live) => {
       const l = $("sys-link");
+      if (!l) return;
       l.textContent = live ? "● QYRON LIVE" : "● SIMULATION";
       l.className = live ? "up" : "am";
       const c = $("led-chip");
+      if (!c) return;
       c.textContent = live ? "SYNCED" : "SIM";
       c.className = live ? "chip c-green live" : "chip c-amber";
     });
@@ -126,7 +129,7 @@
   ];
   Q.initTapes = () => {
     const top = $("tape-top"),
-      bottom = $("tape-bottom");
+      bottom = $("tape-bottom") || document.createElement("div");
     const jokes = JOKES.map(([name, px]) => ({ name, px, chg: rr(-4, 6) }));
     const simQuotes = EXCHANGE.map(([symbol, color, price]) => ({ symbol, color, price_cents: price }));
     Q.simQuotes = simQuotes;

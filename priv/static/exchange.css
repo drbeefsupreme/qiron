@@ -175,3 +175,5 @@ button{border-radius:0;cursor:pointer;font:inherit}
 .rekt-toast b{font:italic 800 26px/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase}
 .rekt-toast span{font:700 12px var(--mono);text-transform:uppercase}
 @keyframes rekt{0%{transform:translateY(-140%) rotate(-4deg)}100%{transform:none}}
+.advanced-link{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-height:52px;margin-top:22px;padding:10px 16px;border:1px solid #38e8ff;background:linear-gradient(90deg,#02050a,#0b1a2e 50%,#02050a);color:#38e8ff;text-decoration:none;font:800 15px var(--mono);letter-spacing:.22em;text-transform:uppercase;box-shadow:0 0 18px #38e8ff40,inset 0 0 14px #38e8ff26}
+.advanced-link small{font:700 10px var(--mono);letter-spacing:.12em;color:#6f8aa8}

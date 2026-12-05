@@ -113,9 +113,10 @@ void main() {
     kick: { a: [1, 0.75, 0.2], b: [1, 0.2, 0.3], c: [1, 0.95, 0.8], speed: 1.4, chaos: 0.3, gain: 1.2 },
   };
 
-  Q.initTorus = () => {
+  Q.initTorus = (opts = {}) => {
+    const o = { strands: 950, fibres: 520, sparks: 5200, dots: 1600, maxDpr: 2, fps: 60, adaptive: false, gain: 1, ...opts };
     let c = Q.$("c-torus");
-    const hud = Q.canvas("c-torus-hud");
+    const hud = Q.canvas("c-torus-hud", { maxDpr: o.maxDpr });
     let gl = c.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true });
     let mvp = null,
       pulse = 0,
@@ -158,7 +159,7 @@ void main() {
         const b = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, b);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-        return { b, n: data.length / 5 };
+        return { b, n: data.length / 5, unit: 1 };
       };
       const lines = (count, segs, rnd) => {
         const out = [];
@@ -170,12 +171,15 @@ void main() {
         }
         return out;
       };
-      const strands = buffer(lines(950, 46, () => [Math.random(), Math.random(), Q.rr(0.12, 0.55), Math.pow(Math.random(), 2)]));
-      const fibres = buffer(lines(520, 8, () => [Math.random(), Math.random(), Q.rr(0.25, 1.15), Math.pow(Math.random(), 1.5)]));
+      const strands = buffer(lines(o.strands, 46, () => [Math.random(), Math.random(), Q.rr(0.12, 0.55), Math.pow(Math.random(), 2)]));
+      const fibres = buffer(lines(o.fibres, 8, () => [Math.random(), Math.random(), Q.rr(0.25, 1.15), Math.pow(Math.random(), 1.5)]));
       const sparkData = [];
-      for (let i = 0; i < 5200; i++) sparkData.push(Math.random(), Math.random(), Math.random(), Math.random(), Math.pow(Math.random(), 3));
+      for (let i = 0; i < o.sparks; i++) sparkData.push(Math.random(), Math.random(), Math.random(), Math.random(), Math.pow(Math.random(), 3));
       const sparks = buffer(sparkData);
 
+      strands.unit = 92;
+      fibres.unit = 16;
+      const share = (buf) => (o.adaptive ? Math.max(buf.unit, Math.round((buf.n * Q.quality) / buf.unit) * buf.unit) : buf.n);
       const bind = (buf) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buf.b);
         gl.enableVertexAttribArray(aS);
@@ -210,17 +214,17 @@ void main() {
         gl.uniform3fv(U.u_colB, cur.b);
         gl.uniform3fv(U.u_colC, cur.c);
         gl.uniform3fv(U.u_flash, flash);
-        const gain = cur.gain * (Q.m.mode === "margin" ? (Math.sin(t * 12) > 0 ? 1.4 : 0.5) : 1);
+        const gain = o.gain * cur.gain * (Q.m.mode === "margin" ? (Math.sin(t * 12) > 0 ? 1.4 : 0.5) : 1);
         gl.uniform1f(U.u_gain, gain);
         gl.uniform1f(U.u_kind, 0);
         bind(strands);
-        gl.drawArrays(gl.LINES, 0, strands.n);
+        gl.drawArrays(gl.LINES, 0, share(strands));
         gl.uniform1f(U.u_kind, 1);
         bind(fibres);
-        gl.drawArrays(gl.LINES, 0, fibres.n);
+        gl.drawArrays(gl.LINES, 0, share(fibres));
         gl.uniform1f(U.u_kind, 2);
         bind(sparks);
-        gl.drawArrays(gl.POINTS, 0, sparks.n);
+        gl.drawArrays(gl.POINTS, 0, share(sparks));
       };
       } catch (e) {
         console.warn("WebGL torus unavailable, using 2D", e);
@@ -395,14 +399,14 @@ void main() {
     let fallback = null;
     if (!gl) {
       const pts = [];
-      for (let i = 0; i < 1600; i++) pts.push([Math.random() * TAU, Math.random() * TAU, Math.random()]);
+      for (let i = 0; i < o.dots; i++) pts.push([Math.random() * TAU, Math.random() * TAU, Math.random()]);
       fallback = { ctx: c.getContext("2d"), pts };
     }
 
-    Q.every(60, (t, dt) => {
+    Q.every(o.fps, (t, dt) => {
       const w = hud.w,
         h = hud.h,
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, o.maxDpr);
       const target = PALETTE[Q.m.mode] || PALETTE.normal;
       const k = Math.min(1, dt * 3);
       for (const key of ["a", "b", "c"]) for (let i = 0; i < 3; i++) cur[key][i] += (target[key][i] - cur[key][i]) * k;
@@ -437,6 +441,6 @@ void main() {
       drawHud(t);
       Q.torusSpin = ((spin * 180) / Math.PI) % 360;
       Q.torusPulse = pulse;
-    });
+    }, hud.c);
   };
 })();

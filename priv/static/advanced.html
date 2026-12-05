@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02050a">
+  <title>QYRON Ω OMNITERMINAL · Blood Futures · Too Late TV</title>
+  <link rel="stylesheet" href="/terminal/terminal.css">
+  <link rel="stylesheet" href="/terminal/phone.css">
+  <script defer src="/pnl.js"></script>
+  <script defer src="/position.js"></script>
+  <script defer src="/app.js"></script>
+  <script defer src="/terminal/core.js"></script>
+  <script defer src="/terminal/torus.js"></script>
+  <script defer src="/terminal/panels.js"></script>
+  <script defer src="/terminal/feeds.js"></script>
+  <script defer src="/terminal/effects.js"></script>
+  <script defer src="/terminal/phone.js"></script>
+</head>
+<body class="booting phone" data-view="audience" data-mode="normal">
+  <div id="app">
+    <header class="top">
+      <div class="brand">
+        <div class="sigil" aria-hidden="true"><i></i><i></i><b>Ω</b></div>
+        <div class="brand-t">
+          <h1>QYRON <em>//</em> OMNI<b>Ω</b></h1>
+          <div class="micro">BLOOD FUTURES · SEAT LINK · HEMO-HFT</div>
+        </div>
+      </div>
+      <div class="clock">
+        <span class="connection"><i aria-hidden="true"></i><span id="signal">Connecting</span></span>
+        <b id="h-clock">00:00:00</b>
+        <small><span id="h-date">2050-11-29</span> UTC</small>
+      </div>
+    </header>
+
+    <div class="tape tape-top">
+      <div class="tape-tag">● LIVE</div>
+      <div class="tape-track"><div class="tape-run" id="tape-top"></div></div>
+    </div>
+
+    <main class="grid">
+      <form class="name-gate" id="name-gate" hidden>
+        <div class="panel gate-panel">
+          <div class="ph"><b>NEURAL HANDSHAKE</b><span>IDENTITY REQUIRED</span><i class="chip c-red live">LOCK</i></div>
+          <div class="pb gate-body">
+            <h2 id="name-title">Pick your trader name</h2>
+            <p>It goes on the Chyron leaderboard, and on the big screen if you get liquidated.</p>
+            <label for="trader-name">Trader name</label>
+            <input id="trader-name" name="name" maxlength="16" autocomplete="nickname" autocapitalize="characters" spellcheck="false" required placeholder="e.g. BLOOD BARON">
+            <button type="submit" id="name-save">Start trading</button>
+            <p class="name-error" id="name-error" role="alert"></p>
+          </div>
+        </div>
+      </form>
+
+      <section class="panel deco a-hero" aria-label="Baby Blood price">
+        <div class="ph"><b>ERYTHROCYTE PRICE TORUS</b><span>11-DIMENSIONAL · QUANTUM-ENTANGLED</span><i class="chip c-red live">CORE</i></div>
+        <div class="pb hero">
+          <canvas id="c-torus"></canvas>
+          <canvas id="c-torus-hud"></canvas>
+          <div class="hud-tl" aria-hidden="true">
+            <div>SPIN <b id="t-spin">0.0°</b></div>
+            <div>Ψ-FIELD <b id="t-psi">0.000</b></div>
+            <div>CURV <b id="t-curv">0.00</b></div>
+            <div>ENTROPY <b id="t-ent">0.00</b></div>
+          </div>
+          <div class="hud-tr" aria-hidden="true">
+            <div class="signal" id="t-signal">ULTRA BUY</div>
+            <small>ORACLE-9 · <span id="h-conf">99.9997%</span></small>
+          </div>
+          <div class="hud-center">
+            <small>BABY BLOOD PERP · ¤ / mL</small>
+            <div class="bigmark"><b id="blood-price">—</b></div>
+            <div class="bigchg" id="t-chg" aria-hidden="true">▲ 0.00 (0.00%)</div>
+            <div class="hud-held" aria-hidden="true">DRIFT HELD</div>
+          </div>
+          <div class="hud-bl" aria-hidden="true">EXPIRY · BIRTH <b id="h-expiry">T−61d</b></div>
+        </div>
+      </section>
+
+      <section class="panel a-pos" aria-label="Your position">
+        <div class="ph"><b>POSITION</b><span>NEURAL RISK LINK · LIVE MARK-TO-MARKET</span><i class="chip c-green live">SYNC</i></div>
+        <div class="pos-card" id="pos-card" data-state="flat">
+          <div class="pos-flat">
+            <strong>No position</strong>
+            <span>Pick a side ↓ then watch the Chyron</span>
+          </div>
+          <div class="pos-open">
+            <div class="pos-top">
+              <strong id="side">Flat</strong>
+              <span class="pos-pnl-wrap"><b id="pos-pnl">—</b><small><span id="pos-pct">—</span> · PISS COIN</small></span>
+            </div>
+            <dl class="pos-grid">
+              <div><dt>Entry</dt><dd id="pos-entry">—</dd></div>
+              <div><dt>Baby Blood now</dt><dd id="pos-now">—</dd></div>
+              <div class="liq"><dt>Liquidation</dt><dd><span id="active-liq">—</span></dd></div>
+              <div><dt>Distance</dt><dd id="pos-dist">—</dd></div>
+            </dl>
+            <div class="danger" aria-hidden="true"><i id="danger-fill"></i><span id="danger-label">Safe</span></div>
+            <button type="button" id="close" hidden>Cash out</button>
+          </div>
+          <div class="pos-dead" id="refill" hidden>
+            <strong>Liquidated</strong>
+            <span id="cooldown">—</span>
+            <div class="cool-bar" aria-hidden="true"><i id="cool-fill"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel a-candles" aria-labelledby="chart-title">
+        <div class="ph"><b id="chart-title">PRECOG CHART</b><span>BABY BLOOD · 10s CANDLES · ENTRY · LIQ · DEATH ZONE</span><i class="chip" id="chart-mark">—</i></div>
+        <div class="pb candles"><canvas id="candles" role="img" aria-label="Baby Blood price candles with your entry and liquidation lines"></canvas></div>
+      </section>
+
+      <section class="panel a-order" aria-label="Trading controls">
+        <div class="ph"><b>ORDER ENTRY</b><span>Ω-ROUTER · RETROACTIVE EXECUTION</span><i class="chip c-amber">ARMED</i></div>
+        <div class="pb desk">
+          <div class="wallet">
+            <p class="trader"><span id="trader">—</span> <button type="button" id="rename">Rename</button></p>
+            <div class="bal">
+              <small>BALANCE · PISS COIN</small>
+              <strong id="balance">—</strong>
+            </div>
+          </div>
+          <div class="order">
+            <label for="leverage" class="lev-label">Leverage <output id="multiplier" for="leverage">1×</output></label>
+            <input aria-label="Leverage" id="leverage" type="range" min="1" max="50" step="1" value="1" disabled>
+            <div class="scale" aria-hidden="true"><span>1×</span><span>25×</span><span>50×</span></div>
+            <p class="risk" id="risk">—</p>
+            <div class="calls">
+              <button type="button" class="call long" id="up" disabled>
+                <span class="call-name">Long <i aria-hidden="true">▲</i></span>
+                <span class="stakes"><span id="up-gain">—</span><span id="up-loss">—</span></span>
+                <span class="threshold"><span>Liquidation</span><b id="up-liq">—</b></span>
+              </button>
+              <button type="button" class="call short" id="down" disabled>
+                <span class="call-name">Short <i aria-hidden="true">▼</i></span>
+                <span class="stakes"><span id="down-gain">—</span><span id="down-loss">—</span></span>
+                <span class="threshold"><span>Liquidation</span><b id="down-liq">—</b></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel a-board" aria-labelledby="board-title">
+        <div class="ph"><b id="board-title">TOP TRADERS</b><span>PISS COIN · ALL TIMELINES</span><i class="chip c-violet">RANK</i></div>
+        <div class="pb board"><ol id="leaderboard"><li>No traders yet</li></ol></div>
+      </section>
+
+      <section class="panel a-pnl" aria-labelledby="pnl-title">
+        <div class="ph"><b id="pnl-title">YOUR P&amp;L</b><span>PER SLUG · MULTIVERSE COLLAPSED</span><i class="chip c-green">Ψ</i></div>
+        <div class="pb performance">
+          <div class="pnl-head"><div><span id="pnl-value">—</span> <small>PISS COIN · <span id="pnl-slug">—</span></small></div>
+            <select id="pnl-run" aria-label="Portfolio history"><option value="all">All slugs</option></select>
+          </div>
+          <div class="pnl-plot"><div class="pnl-scale" aria-hidden="true"><span id="pnl-high"></span><span id="pnl-low"></span></div>
+          <svg preserveAspectRatio="none" id="pnl-chart" viewBox="0 0 480 120" role="img" aria-label="Personal profit and loss over time"></svg></div>
+          <div class="pnl-times"><span id="pnl-from">—</span><span id="pnl-to">—</span></div>
+        </div>
+      </section>
+
+      <section class="panel deco a-seats" aria-hidden="true">
+        <div class="ph"><b>AUDIENCE CONVICTION MAP</b><span>BIOMETRIC · PUPIL-DILATION FEED</span><i class="chip c-magenta live">LIVE</i></div>
+        <div class="pb seats">
+          <div class="cv"><canvas id="c-seats"></canvas></div>
+          <div class="seat-legend">
+            <div class="up"><b id="s-up">0</b><small id="s-up-n">▲ LONG OI · PISS</small></div>
+            <div class="sbar"><i id="s-bar"></i></div>
+            <div class="dn"><b id="s-down">0</b><small id="s-down-n">▼ SHORT OI · PISS</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel deco a-vitals" aria-hidden="true">
+        <div class="ph"><b>UNDERLYING ASSET TELEMETRY</b><span>IN UTERO · WK 31</span><i class="chip c-green live">VITAL</i></div>
+        <div class="pb vitals">
+          <div class="cv"><canvas id="c-ecg"></canvas></div>
+          <div class="vit-side">
+            <div class="bpm"><i id="v-heart">♥</i><b id="v-bpm">148</b><small>BPM</small></div>
+            <div class="vk"><small>HEMOGLOBIN</small><b id="v-hgb">17.2 g/dL</b></div>
+            <div class="vk"><small>KICKS/HR</small><b id="v-kick" class="am">14</b></div>
+            <div class="vk"><small>MOOD</small><b id="v-mood" class="up">SERENE (BULLISH)</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel deco a-trades" aria-hidden="true">
+        <div class="ph"><b>LIVE TRADES</b><span>ALL TIMELINES</span><i class="chip c-amber live">FLIP</i></div>
+        <div class="pb trades" id="trades"></div>
+      </section>
+
+      <section class="panel deco a-log" aria-hidden="true">
+        <div class="ph"><b>ORACLE-9 COGNITION STREAM</b><span>DECISION TRACE</span><i class="chip c-amber live">THINKING</i></div>
+        <div class="pb log" id="log"></div>
+      </section>
+    </main>
+
+    <div class="tape tape-bottom">
+      <div class="tape-tag c-red">BREAKING</div>
+      <div class="tape-track"><div class="tape-run slow" id="tape-bottom"></div></div>
+    </div>
+
+    <footer class="cmd">
+      <div class="sys">
+        <span>LINK <b id="sys-link" class="am">● SIMULATION</b></span>
+        <span>LUNA <b>0.0003ms</b></span>
+        <span>QPU <b>4,096</b></span>
+        <span>RENDER <b id="sys-fps">60</b>fps</span>
+      </div>
+      <a class="mode-switch" href="/">◂ SIMPLE</a>
+    </footer>
+    <p role="status" class="sr" id="receipt"></p><p role="alert" id="error"></p>
+  </div>
+
+  <div class="reset-toast" id="reset-toast" role="status" aria-live="polite" hidden><b>Market reset by the house</b><span>Everyone is flat with 50,000 PISS COIN</span></div>
+  <div class="rekt-toast" id="rekt-toast" role="status" aria-live="polite" hidden><i class="hazard" aria-hidden="true"></i><b id="rekt-name"></b><span id="rekt-detail"></span></div>
+
+  <canvas id="fx"></canvas>
+  <div id="event" aria-live="polite"></div>
+  <div class="fx-scan" aria-hidden="true"></div>
+  <div class="fx-vignette" aria-hidden="true"></div>
+
+  <div id="boot">
+    <div class="boot-logo"><b>QYRON</b> <i>Ω</i></div>
+    <div class="boot-sub">OMNITERMINAL · POCKET EDITION · BUILD 2050.12.31</div>
+    <pre id="boot-log"></pre>
+    <div class="boot-bar"><i id="boot-bar"></i></div>
+    <div class="boot-skip">TAP TO ENGAGE</div>
+  </div>
+</body>
+</html>

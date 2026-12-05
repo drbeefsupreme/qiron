@@ -493,7 +493,7 @@
       ctx.font = `600 9px ${MONO}`;
       ctx.fillStyle = C.dim;
       ctx.fillText("SEATS " + seats.length + " · BIOMETRIC LOCK " + (active * 100).toFixed(1) + "%", 4, h - 6);
-    });
+    }, s.c);
   };
 
   Q.initGauges = () => {
@@ -655,7 +655,7 @@
         ctx.fillStyle = "rgba(43,255,136,0.06)";
         ctx.fillRect(0, 0, w, h);
       }
-    });
+    }, s.c);
   };
 
   Q.initSurface = () => {
@@ -812,7 +812,7 @@
       ctx.fillStyle = C.amber;
       ctx.textAlign = "left";
       ctx.fillText("CROW-7 ▲", gx + 2, cy - amp - 12 < 6 ? 8 : cy - amp - 12);
-    });
+    }, s.c);
   };
 
   Q.initMulti = () => {

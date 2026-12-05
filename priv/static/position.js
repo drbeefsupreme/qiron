@@ -111,6 +111,10 @@ function drawCandles(data, lev) {
   const css = getComputedStyle(document.documentElement);
   const green = css.getPropertyValue("--green").trim() || "#b7fa4d";
   const red = css.getPropertyValue("--red").trim() || "#ff6055";
+  const theme = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+  const gridInk = theme("--chart-grid", "#2b2c2a"), axisInk = theme("--chart-axis", "#8d8e86");
+  const ink = theme("--chart-ink", "#f4f1e6"), labelFill = theme("--chart-label", "rgba(12,13,13,0.85)");
+  const tagFill = theme("--chart-tag", "#20211f"), font = theme("--chart-font", "'IBM Plex Mono', 'Courier New', monospace");
   const mark = data.mark_cents;
   const candles = (data.candles || []).slice(-24);
   const busted = data.refill_in !== null;
@@ -141,13 +145,13 @@ function drawCandles(data, lev) {
   const left = 6, right = w - 64, top = 10, bottom = h - 12;
   const y = price => top + ((hi - price) / (hi - lo)) * (bottom - top);
   const clampY = price => Math.max(top + 7, Math.min(bottom - 7, y(price)));
-  g.font = "700 10px 'IBM Plex Mono', 'Courier New', monospace";
+  g.font = "700 10px " + font;
   g.textBaseline = "middle";
   for (let i = 0; i <= 4; i++) {
     const p = lo + ((hi - lo) * i) / 4;
-    g.fillStyle = "#2b2c2a";
+    g.fillStyle = gridInk;
     g.fillRect(left, Math.round(y(p)), right - left, 1);
-    g.fillStyle = "#8d8e86";
+    g.fillStyle = axisInk;
     g.fillText((p / 100).toFixed(2), right + 6, y(p));
   }
   for (const line of lines) {
@@ -198,7 +202,7 @@ function drawCandles(data, lev) {
     const inside = line.price >= lo && line.price <= hi;
     const yy = clampY(line.price);
     const liq = line.kind === "liq", entry = line.kind === "entry";
-    const color = liq ? red : entry ? "#f4f1e6" : line.kind === "ghost-long" ? green : red;
+    const color = liq ? red : entry ? ink : line.kind === "ghost-long" ? green : red;
     g.strokeStyle = color;
     g.lineWidth = liq ? 2.5 : 1.25;
     g.setLineDash(liq ? [] : entry ? [6, 4] : [3, 4]);
@@ -218,19 +222,19 @@ function drawCandles(data, lev) {
     const price = (line.price / 100).toFixed(2);
     const away = percent(((line.price - mark) * 100) / mark);
     const text = (inside ? "" : line.below ? "↓ " : "↑ ") + line.label + " " + price + (inside ? "" : " (" + away + ")");
-    g.font = (liq ? "800 11px" : "700 10px") + " 'IBM Plex Mono', 'Courier New', monospace";
+    g.font = (liq ? "800 11px " : "700 10px ") + font;
     const tw = g.measureText(text).width;
     const ly = Math.max(top + 7, Math.min(bottom - 7, yy + (line.below ? -9 : 9)));
-    g.fillStyle = "rgba(12,13,13,0.85)";
+    g.fillStyle = labelFill;
     g.fillRect(left + 2, ly - 7, tw + 8, 14);
     g.fillStyle = color;
     g.fillText(text, left + 6, ly);
     g.globalAlpha = 1;
-    tag(yy, price, liq ? red : "#20211f", liq ? "#1a0606" : color);
+    tag(yy, price, liq ? red : tagFill, liq ? "#1a0606" : color);
   }
-  g.font = "700 10px 'IBM Plex Mono', 'Courier New', monospace";
+  g.font = "700 10px " + font;
   const my = y(mark);
-  g.strokeStyle = "#f4f1e6";
+  g.strokeStyle = ink;
   g.globalAlpha = 0.55;
   g.setLineDash([1, 3]);
   g.beginPath();
@@ -243,7 +247,7 @@ function drawCandles(data, lev) {
   const up = !last || last.close >= last.open;
   tag(my, (mark / 100).toFixed(2), up ? green : red, "#0c0d0d");
   if (!candles.length) {
-    g.fillStyle = "#8d8e86";
+    g.fillStyle = axisInk;
     g.fillText("Waiting for the first candle…", left + 8, top + 14);
   }
   el("chart-mark").textContent = fmt(mark / 100);

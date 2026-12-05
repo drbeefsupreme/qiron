@@ -51,25 +51,37 @@
   Q.emit = (name, data) => (handlers[name] || []).forEach((fn) => fn(data));
 
   const tasks = [];
-  Q.every = (fps, fn) => tasks.push({ fn, gap: 1000 / fps - 3, last: 0 });
+  const seen = new Map();
+  const sight = new IntersectionObserver((entries) => entries.forEach((e) => seen.set(e.target, e.isIntersecting)));
+  Q.every = (fps, fn, el) => {
+    if (el) sight.observe(el);
+    tasks.push({ fn, gap: 1000 / fps - 3, last: 0, el });
+  };
+  let frameGap = 0;
   Q.time = performance.now() / 1000;
   Q.fps = 60;
   Q.frameMs = 0;
   Q.quality = 1;
+  Q.targetFps = 60;
   setInterval(() => {
     if (document.hidden) return;
-    if (Q.fps < 45) Q.quality = Math.max(0.4, Q.quality * 0.8);
-    else if (Q.fps > 56) Q.quality = Math.min(1, Q.quality * 1.1);
+    if (Q.fps < Q.targetFps * 0.75) Q.quality = Math.max(0.4, Q.quality * 0.8);
+    else if (Q.fps > Q.targetFps * 0.93) Q.quality = Math.min(1, Q.quality * 1.1);
   }, 2000);
   let lastFrame = performance.now(),
     fpsTime = 0,
     fpsFrames = 0;
   function frame() {
     const now = performance.now();
-    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    if (now - lastFrame < frameGap) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    const gap = (now - lastFrame) / 1000;
+    const dt = Math.min(0.1, gap);
     lastFrame = now;
     Q.time = now / 1000;
-    fpsTime += dt;
+    fpsTime += Math.min(1, gap);
     fpsFrames++;
     if (fpsTime > 0.5) {
       Q.fps = fpsFrames / fpsTime;
@@ -78,7 +90,7 @@
     const t0 = performance.now();
     tick(dt);
     for (const task of tasks) {
-      if (now - task.last < task.gap) continue;
+      if (now - task.last < task.gap || (task.el && seen.get(task.el) === false)) continue;
       const step = task.last ? Math.min(0.1, (now - task.last) / 1000) : 1 / 60;
       task.last = now;
       try {
@@ -90,7 +102,11 @@
     Q.frameMs += (performance.now() - t0 - Q.frameMs) * 0.05;
     requestAnimationFrame(frame);
   }
-  Q.start = () => requestAnimationFrame(frame);
+  Q.start = (fps = 0) => {
+    frameGap = fps ? 1000 / fps - 2 : 0;
+    Q.targetFps = fps || 60;
+    requestAnimationFrame(frame);
+  };
 
   Q.canvas = (id, opts = {}) => {
     const c = Q.$(id);
@@ -191,6 +207,7 @@
   }
 
   let pollTimer = 0;
+  Q.pollMs = 1000;
   async function poll() {
     clearTimeout(pollTimer);
     let ok = false;
@@ -207,7 +224,7 @@
       ok = false;
     }
     setLive(ok);
-    pollTimer = setTimeout(poll, ok ? 1000 : 5000);
+    pollTimer = setTimeout(poll, ok ? Q.pollMs : 5000);
   }
   Q.poll = poll;
 
