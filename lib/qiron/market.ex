@@ -63,10 +63,7 @@ defmodule Qiron.Market do
     draft = Display.restore(saved_draft)
 
     presets =
-      case Map.get(show, :presets) do
-        p when is_map(p) and map_size(p) > 0 -> p
-        _ -> Display.restore_presets(saved_draft, draft)
-      end
+      Map.merge(Display.restore_presets(saved_draft, draft), Map.get(show, :presets) || %{})
 
     next = struct(__MODULE__, Map.delete(show, :__struct__))
     next = %{next | display: Display.restore(display), draft: draft, presets: presets}

@@ -8,7 +8,10 @@ defmodule Qiron.SavedStacksTest do
     pid = start_supervised!({Market, opts})
     call = &Market.call(&1, pid)
     builtins = call.(:panel).presets
-    assert Enum.map(builtins, & &1.id) == ~w(gif blood intro crow beef)
+
+    assert Enum.map(builtins, & &1.id) ==
+             ~w(intro telethon join blood degen rekt gif joker koyaanisqatsi obama subgenius hank crow beef buffett snake peter)
+
     assert :ok = call.({:widgets, ["line1", "sd", "join"]})
     assert :ok = call.({:line, 1, "A"})
     assert :ok = call.({:speed, 1, 78})

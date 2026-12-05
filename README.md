@@ -20,7 +20,20 @@ The password prompt above uses zsh. In Bash use `read -rs -p 'Booth password: ' 
 3. Prepare **GIF**, choose a folder or enter a full SD path such as `/gifs/joker/hotline.gif`, and type the five scrolls. You can also set their speeds, brightness and an optional feature line or effect. Take the cue when you want those changes on air. The browser stage shows the overlay text and identifies the SD selection. The Teensy plays the SD file.
 4. Prepare and take **Blood Futures**. Hold the drift and set the mark to 100. Open two audience seats in separate browser profiles and call opposite directions at 1×. Set the mark to 110. The stage shows the price, candles, 55,000 PISS COIN of long exposure and 55,000 of short exposure. The seats show 55,000 and 45,000 PISS COIN.
 
-The five built-in saved scenes in the booth’s left sidebar include the ten-second **Dr. Crow** and **Dr. Beef Supreme** portraits. Click a scene or use the up/down arrows with the list focused to load its draft into the preview. Changes to that scene are remembered. **Save as** creates a separate named copy. **Take live** or **Alt+Enter** puts the selected draft on air. Brightness is at the bottom of the booth.
+The booth’s left sidebar lists seventeen built-in saved scenes, followed by your own saved scenes in alphabetical order:
+
+- **Introduction**: the telethon film.
+- **Telethon Call-In**: the telethon film with a voicemail pledge crawl and the call-in banner.
+- **Join the Game**: Dr. Beef Supreme under the join banner, with GET IN, LOSER / WE'RE TRADING BLOOD and the exchange ticker.
+- **Blood Futures**: candlesticks, the Baby Blood price and open interest with the ticker.
+- **Degen Mode**: candlesticks and the ticker under a long crawl of trading rants, with POSITIONS OR BAN across the top.
+- **Liquidation Watch**: Blood Futures plus the top-three leaderboard and liquidation alerts.
+- **GIF**: the SD card GIF with all six scrolls.
+- **Joker: Why So Levered**, **Koyaanisqatsi Doom**, **Yes We Can Trade Blood**, **Praise Bob** and **Blood & Blood Accessories**: SD GIF folders joker, koyaanisqatsi, obama, subgenius and hank, each with matching text.
+- **Dr. Crow** and **Dr. Beef Supreme**: the ten-second portraits.
+- **Oracle of Omaha**, **Kept You Waiting** and **Palantir Prenatal Feed**: Warren Buffett, Solid Snake and Peter Thiel with their own crawls.
+
+An existing show gains any built-in scene it lacks when the booth starts. Your saved scenes and your edits to existing built-ins stay as they were. Click a scene or use the up/down arrows with the list focused to load its draft into the preview. Changes to that scene are remembered. **Save as** creates a separate named copy. **Take live** or **Alt+Enter** puts the selected draft on air. Brightness is at the bottom of the booth.
 
 The 24-second Introduction places Crow, Beef, Peter Thiel and Santa against the poster’s ochre jungle and falling petals. The CAW-IN and Santa Tracker sequences return to an ensemble Christmas Telethon title. The Teensy plays the intro and the cast portraits, Solid Snake, Daniel and Warren Buffett directly from flash. The browser stage uses the same GIFs. To regenerate the intro from its source art, run `python3 art/telethon.py` with Pillow installed before building the firmware.
 
@@ -58,7 +71,7 @@ The Blood Futures scene starts with candlesticks, a top-left Baby Blood price, a
 
 Move **Melt** and **Hue shift** while watching the draft monitor. **Take live** switches the prepared stack and its effects together. **Melt live** sends the two slider settings directly to the on-air stack, leaving a different draft prepared. When both sliders are zero, that button uses 75% melt and 65% hue. Melt and Hue each reach their target in 15 seconds. A new target starts from the current level. **Clear live FX** fades both back to zero. The draft monitor and browser stage render from the same scene data. Animation clocks run on each display. SD footage and hardware macros are visible on the physical panel.
 
-Add **Telethon call-in** to scroll the venue’s call-in number on the bottom row. Put the number on one line in `~/.config/qiron/callin-number` before starting the Pi booth or set `QYRON_CALLIN_NUMBER`. Without a configured number the banner reads **TELETHON CALL-IN**. It shares the ticker strip. Put the one you want visible last in the widget list.
+Add **Telethon call-in** to scroll the venue’s call-in number on the bottom row. Put the number on one line in `~/.config/qiron/callin-number` before starting the Pi booth or set `QYRON_CALLIN_NUMBER`. The banner reads **LEAVE US A VOICEMAIL AT** followed by the number, for example `LEAVE US A VOICEMAIL AT (678)561-5768`. Without a configured number it reads **TELETHON CALL-IN**. It shares the ticker strip. Put the one you want visible last in the widget list.
 
 Enable **Audience join banner** to scroll the trade address, Wi-Fi name, and password across the top. Take the prepared stack to display it. The bundled Pi launcher reads the Wi-Fi name from line one and the password from line two of `~/.config/qiron/join-wifi`. For other installations set `QYRON_JOIN_SSID` and `QYRON_JOIN_PASSWORD` in the server environment. Because some phones cannot resolve `chyron.local`, the banner shows the Pi’s own LAN address and port, for example `192.168.1.57:4000`. The booth reads the address whenever it builds a scene, preferring the interface that carries the default route and skipping loopback, Docker and link-local addresses, so a Wi-Fi change reaches the on-air banner within a second without a restart. Without a private IPv4 address it falls back to `chyron.local:4000`. Set `QYRON_JOIN_URL` to override the address. The trading terminal shows the same address above its top traders. The complete message, including labels, must fit 240 UTF-8 bytes. Leave Wi-Fi fields unset to show only the trading address.
 

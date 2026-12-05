@@ -3,20 +3,8 @@ defmodule Qiron.Display do
        |> Enum.with_index()
        |> Map.new()
   @gif_widgets ~w(sd line1 line2 line3 line4 line5 lineF)
-  @defaults %{
-    "gif" => @gif_widgets,
-    "blood" => ~w(chart price interest),
-    "intro" => ["intro"],
-    "crow" => ["crow"],
-    "beef" => ["beef"]
-  }
-  @builtins [
-    {"gif", "GIF"},
-    {"blood", "Blood Futures"},
-    {"intro", "Introduction"},
-    {"crow", "Dr. Crow"},
-    {"beef", "Dr. Beef Supreme"}
-  ]
+  @builtins Qiron.Scenes.builtins()
+  @defaults Map.new(@builtins, fn {id, _, scene} -> {id, scene} end)
 
   defstruct preset_id: "gif",
             widgets: @gif_widgets,
@@ -134,11 +122,11 @@ defmodule Qiron.Display do
     if number == "" do
       "TELETHON CALL-IN"
     else
-      banner = "CALL " <> number
+      banner = "LEAVE US A VOICEMAIL AT " <> number
 
       unless byte_size(banner) <= 120 and Regex.match?(~r/\A[ -~]+\z/, banner) do
         raise ArgumentError,
-              "QYRON_CALLIN_NUMBER must form a banner of at most one hundred twenty printable ASCII bytes including the CALL prefix"
+              "QYRON_CALLIN_NUMBER must form a banner of at most one hundred twenty printable ASCII bytes including the LEAVE US A VOICEMAIL AT prefix"
       end
 
       banner
@@ -150,8 +138,9 @@ defmodule Qiron.Display do
 
   def builtin?(id), do: Map.has_key?(@defaults, id)
 
-  defp builtin(mode),
-    do: %__MODULE__{mode: mode, preset_id: mode, widgets: Map.fetch!(@defaults, mode)}
+  defp name(id), do: List.keyfind(@builtins, id, 0) |> elem(1)
+
+  defp builtin(id), do: struct!(%__MODULE__{preset_id: id}, Map.fetch!(@defaults, id))
 
   def restore(%{widgets: _, mode: mode} = old) do
     struct(__MODULE__, Map.delete(old, :__struct__))
@@ -165,14 +154,14 @@ defmodule Qiron.Display do
   end
 
   def migrate_blood_widgets(%{preset_id: "blood", widgets: ["chart", "ticker"]} = scene),
-    do: %{scene | widgets: Map.fetch!(@defaults, "blood")}
+    do: %{scene | widgets: @defaults["blood"].widgets}
 
   def migrate_blood_widgets(scene), do: scene
 
   def restore_presets(old, draft) do
     remembered = Map.get(old, :templates, %{})
 
-    for {id, name} <- @builtins, into: %{} do
+    for {id, _, _} <- @builtins, into: %{} do
       base = %{builtin(id) | brightness: draft.brightness}
 
       scene =
@@ -190,7 +179,7 @@ defmodule Qiron.Display do
             base
         end
 
-      {id, %{name: name, scene: scene}}
+      {id, %{name: name(id), scene: scene}}
     end
   end
 
@@ -200,7 +189,7 @@ defmodule Qiron.Display do
     custom =
       presets |> Map.drop(builtin_ids) |> Enum.sort_by(fn {_, p} -> String.downcase(p.name) end)
 
-    Enum.map(@builtins, fn {id, name} -> %{id: id, name: name} end) ++
+    Enum.map(@builtins, fn {id, name, _} -> %{id: id, name: name} end) ++
       Enum.map(custom, fn {id, p} -> %{id: id, name: p.name} end)
   end
 

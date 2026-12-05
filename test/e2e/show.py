@@ -327,7 +327,7 @@ def rehearse(browser, url, password, panel):
     assert "join_banner" not in old_live and old_live["preset_id"] == "gif"
     custom.focus()
     operator.keyboard.press("ArrowUp")
-    expect(operator.locator('[data-preset="beef"]')).to_have_attribute("aria-pressed", "true")
+    expect(operator.locator('[data-preset="peter"]')).to_have_attribute("aria-pressed", "true")
     operator.keyboard.press("ArrowDown")
     expect(custom).to_have_attribute("aria-pressed", "true")
     expect(operator.locator("#join-enabled")).to_be_checked()

@@ -11,7 +11,7 @@ with sync_playwright() as playwright:
     page.evaluate("""() => {
       let now = 0;
       performance.now = () => now;
-      const fictional = "CALL 555-0100";
+      const fictional = "LEAVE US A VOICEMAIL AT (678)561-5768";
       function strip(widgets, ms, caption = fictional, expected = fictional) {
         now = 0;
         let render;
