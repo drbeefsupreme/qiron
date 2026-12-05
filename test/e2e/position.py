@@ -1,4 +1,5 @@
 import os
+import re
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -57,7 +58,7 @@ with show() as (url, password, panel), sync_playwright() as pw:
         mark(79)
         expect(card).to_have_attribute("data-state", "dead")
         expect(card).to_have_class("pos-card boom")
-        expect(phone.locator("#cooldown")).to_contain_text("Liquidated · next slug in 4:")
+        expect(phone.locator("#cooldown")).to_contain_text(re.compile(r"Liquidated · next slug in (1:00|0:[0-5]\d)"))
         expect(phone.locator("#up")).to_be_disabled()
         phone.reload()
         expect(card).to_have_attribute("data-state", "dead")

@@ -19,7 +19,7 @@ defmodule Qiron.MarketTest do
     call.({:mark, 40_000})
     assert %{side: "flat", piss_coin: +0.0} = call.({:account, "a"})
     assert %{refill_in: wait} = call.({:account, "a"})
-    assert wait in 299..300
+    assert wait in 59..60
     assert :liquidated = call.({:trade, "a", "up", 1})
     assert :liquidated = call.({:refill, "a"})
     call.({:line, 4, "CAW"})
@@ -115,7 +115,7 @@ defmodule Qiron.MarketTest do
   end
 
   @tag :tmp_dir
-  test "a saved seat automatically gets one slug after its five-minute wait", %{tmp_dir: dir} do
+  test "a saved seat automatically gets one slug after its one-minute wait", %{tmp_dir: dir} do
     path = Path.join(dir, "show")
 
     seat = %{
@@ -139,6 +139,42 @@ defmodule Qiron.MarketTest do
     assert %{side: "up", leverage: 50} = Market.call({:trade, "a", "up", 50}, pid)
     Market.call({:mark, 9800}, pid)
     assert %{side: "flat", piss_coin: +0.0} = Market.call({:account, "a"}, pid)
+  end
+
+  @tag :tmp_dir
+  test "seats saved in a five-minute cooldown wait at most one minute after liquidation", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "show")
+    now = System.system_time(:millisecond)
+
+    busted = fn ago ->
+      at = now - ago
+
+      %{
+        side: "flat",
+        bank: 0,
+        entry: 10_000,
+        leverage: 1,
+        name: nil,
+        refill_at: at + 300_000,
+        pnl_runs: [
+          %{id: 1, started_at_ms: at - 1000, ended_at_ms: at, points: [[at, -5_000_000]]}
+        ]
+      }
+    end
+
+    players = %{"recent" => busted.(20_000), "stale" => busted.(120_000)}
+    File.write!(path, :erlang.term_to_binary(%Market{players: players}))
+    pid = start_supervised!({Market, path: path, tick: false})
+
+    assert %{piss_coin: +0.0, refill_in: wait} = Market.call({:account, "recent"}, pid)
+    assert wait in 38..40
+
+    refill = now - 120_000 + 60_000
+
+    assert %{piss_coin: 50_000.0, refill_in: nil, pnl_runs: [_, %{id: 2, started_at_ms: ^refill}]} =
+             Market.call({:account, "stale"}, pid)
   end
 
   @tag :tmp_dir

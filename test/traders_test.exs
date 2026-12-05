@@ -32,7 +32,7 @@ defmodule Qiron.TradersTest do
 
     call.({:mark, 9_700})
     assert %{side: "flat", refill_in: wait, name: "creme brulee 2x"} = call.({:account, "a"})
-    assert wait in 299..300
+    assert wait in 59..60
 
     assert %{
              liquidations: [

@@ -41,7 +41,7 @@ defmodule Qiron.PnlHistoryTest do
     path = Path.join(dir, "show")
     now = System.system_time(:millisecond)
     deadline = now + 400
-    bust = deadline - 300_000
+    bust = deadline - 60_000
     seat = %{side: "flat", bank: 0, entry: 10_000, leverage: 1, refill_at: deadline}
     File.write!(path, :erlang.term_to_binary(%Market{players: %{"seat" => seat}, held: true}))
     pid = start_supervised!({Market, path: path, tick: false})

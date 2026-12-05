@@ -46,7 +46,7 @@ function renderPosition(data) {
     el("cooldown").textContent = seconds
       ? "Liquidated · next slug in " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
       : "Your next slug is ready.";
-    el("cool-fill").style.width = (100 - (seconds / 300) * 100).toFixed(1) + "%";
+    el("cool-fill").style.width = (100 - (seconds / 60) * 100).toFixed(1) + "%";
     shownPnl = null;
   }
   el("side").textContent = data.side === "flat" ? "Flat" : sideNames[data.side] + " · " + data.leverage + "×";

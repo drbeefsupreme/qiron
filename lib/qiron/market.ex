@@ -5,7 +5,7 @@ defmodule Qiron.Market do
   @min_mark 100
   @max_mark 1_000_000
   @slug 5_000_000
-  @cooldown_ms 300_000
+  @cooldown_ms 60_000
   @verdicts ["LIQUIDATED", "GOT WRECKED", "IS REKT", "DONATED BLOOD", "BLED OUT", "SPLATTERED"]
   @tickers [
     {"PISSCOIN", "#FFD84A", 1250},
@@ -639,6 +639,16 @@ defmodule Qiron.Market do
           if p.side == "flat", do: p, else: Map.put_new_lazy(p, :position_id, &new_position_id/0)
 
         p = Map.put_new(p, :name, nil)
+
+        p =
+          case p do
+            %{refill_at: deadline, pnl_runs: [%{ended_at_ms: ended} | _]}
+            when is_integer(deadline) and is_integer(ended) ->
+              %{p | refill_at: min(deadline, ended + @cooldown_ms)}
+
+            _ ->
+              p
+          end
 
         {id, refill_when_due(p, s.mark, at)}
       end)

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -124,7 +125,7 @@ with show() as (url, password, panel), sync_playwright() as pw:
     operator({"mark": 109})
     expect(phone.locator("#pos-card")).to_have_attribute("data-state", "dead")
     expect(phone.locator("#event .ev:not(.out) h2")).to_have_text("LIQUIDATED")
-    expect(phone.locator("#cooldown")).to_contain_text("Liquidated · next slug in 4:")
+    expect(phone.locator("#cooldown")).to_contain_text(re.compile(r"Liquidated · next slug in (1:00|0:[0-5]\d)"))
     expect(phone.locator("#up")).to_be_disabled()
     expect(phone.locator("#leverage")).to_be_disabled()
     phone.evaluate("scrollTo(0, 0)")
