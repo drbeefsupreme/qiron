@@ -1,6 +1,6 @@
 "use strict";
 
-const mediaNames = {sd: "SD card GIF", crow: "Dr. Crow", beef: "Dr. Beef Supreme", peter: "Peter Thiel", santa: "Santa Claus", snake: "Solid Snake", daniel: "Daniel", intro: "Telethon intro"};
+const mediaNames = {sd: "SD card GIF", crow: "Dr. Crow", beef: "Dr. Beef Supreme", peter: "Peter Thiel", santa: "Santa Claus", snake: "Solid Snake", daniel: "Daniel", buffett: "Warren Buffett", intro: "Telethon intro"};
 const widgetNames = {...mediaNames, chart: "Candlesticks", price: "Baby Blood price", interest: "Open interest + ticker", ticker: "Exchange ticker", join: "Audience join banner", callin: "Telethon call-in", leader: "Leaderboard (top 3)", rekt: "Liquidation alerts", line1: "Middle text", line2: "Top text", line3: "Bottom text", line4: "Left text", line5: "Right text", lineF: "Feature text"};
 let cueBusy = false;
 let preview, previewMarket = {}, liveFxBusy = false, lastStack;

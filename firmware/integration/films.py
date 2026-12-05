@@ -21,8 +21,8 @@ with tempfile.TemporaryDirectory() as directory:
     def draw(ids, times, melt=0, hue=0):
         return subprocess.check_output([renderer, ids, str(melt), str(hue), *map(str, times)])
 
-    names = ["telethon.gif", "dr-crow.gif", "dr-beef.gif", "peter-thiel.gif", "santa.gif", "solid-snake.gif", "daniel.gif"]
-    for id, filename in zip([2,3,4,5,6,18,19], names):
+    names = ["telethon.gif", "dr-crow.gif", "dr-beef.gif", "peter-thiel.gif", "santa.gif", "solid-snake.gif", "daniel.gif", "warren-buffett.gif"]
+    for id, filename in zip([2,3,4,5,6,18,19,22], names):
         duration = 24000 if id == 2 else 10000
         frames = []
         starts = []
@@ -45,18 +45,18 @@ with tempfile.TemporaryDirectory() as directory:
             assert rgb[i*size:(i+1)*size] == frames[frame], (filename, ms)
         print(f"{filename}: {len(frames)} frames, {elapsed} ms, all pixels matched")
 
-    stack = "0,3,4,5,6,18,19"
+    stack = "0,3,4,5,6,18,19,22"
     base = Image.new("RGB", (128,96), (14,22,38))
     for filename in names[1:]:
         with Image.open(firmware.parent / "priv/static" / filename) as image:
             portrait = image.convert("RGBA")
             base.paste(portrait,(16,0),portrait)
     assert draw(stack,[0]) == base.tobytes()
-    for id, filename in [(18, "solid-snake.gif"), (19, "daniel.gif")]:
+    for id, filename in [(18, "solid-snake.gif"), (19, "daniel.gif"), (22, "warren-buffett.gif")]:
         with Image.open(firmware.parent / "priv/static" / filename) as source:
             portrait = source.convert("RGBA")
             assert portrait.size == (96,96) and portrait.getchannel("A").getextrema() == (0,255)
-            for below in ["0,8","3,8","18"]:
+            for below in ["0,8","3,8","18","19"]:
                 if below == str(id):
                     continue
                 base = Image.frombytes("RGB",(128,96),draw(below,[0]))
@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory() as directory:
                 assert draw(below+f",{id}",[0]) == base.tobytes()
         assert draw(f"{id},8",[0]) != draw(f"8,{id}",[0])
     assert draw("18,19",[0]) != draw("19,18",[0])
+    assert draw("19,22",[0]) != draw("22,19",[0])
     assert draw("3,4",[0]) != draw("4,3",[0])
     graph = Image.frombytes("RGB",(128,96),draw("1",[0]))
     expected = Image.frombytes("RGB",(128,96),draw("3,8",[0]))
@@ -165,8 +166,8 @@ with tempfile.TemporaryDirectory() as directory:
     assert ink_of(rekt,(0,37,128,50),white) == drawn(lettering(8,0,37,(1,1,1),"ABCDEFGHIJKLMNOP"),(0,37,128,50))
     assert ink_of(rekt,(36,51,92,64),yellow) == drawn(lettering(8,36,51,(1,1,1),"IS REKT"),(36,51,92,64))
     print("Verified leaderboard corner, abbreviated balances, name truncation, liquidation banner flash, copy and clipping")
-    dense = ",".join(map(str,range(20)))
-    assert image(dense,600).crop((0,0,128,9)).tobytes() == image("14,15,18,19",600).crop((0,0,128,9)).tobytes()
+    dense = ",".join(map(str,[*range(20),22]))
+    assert image(dense,600).crop((0,0,128,9)).tobytes() == image("14,15,18,19,22",600).crop((0,0,128,9)).tobytes()
     print("Verified portrait stacks, text order, chart, ticker, join banner clipping and wrap, melt and hue")
     def check_fade(events, start=0):
         script = []
@@ -194,5 +195,5 @@ with tempfile.TemporaryDirectory() as directory:
     check_fade(moves, 0xffffe000)
     print("Verified independent 15-second melt and hue ramps, continuous retargeting, idle restoration and clock wrap")
     if "--bench" in sys.argv:
-        for ids, melt, hue in [("3",0,0),("0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",100,100)]:
+        for ids, melt, hue in [("3",0,0),("0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,22",100,100)]:
             print(ids, draw(ids,["bench"],melt,hue).decode().strip())
