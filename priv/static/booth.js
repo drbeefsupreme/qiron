@@ -1,6 +1,6 @@
 "use strict";
 const modeNames = {gif: "GIF", blood: "Blood Futures", intro: "Introduction", crow: "Dr. Crow", beef: "Dr. Beef Supreme"};
-const gifDirectories = {gifK: "koyaanisqatsi", gifO: "obama", gifF: "flag", gifD: "drugs", gifJ: "joker", gifS: "spooky", gifB: "subgenius", gifT: "transparent", gifA: "aj", gifP: "blue", gifH: "hank"};
+const gifDirectories = {gifK: "koyaanisqatsi", gifO: "obama", gifF: "flag", gifD: "drugs", gifJ: "joker", gifS: "spooky", gifB: "subgenius", gifT: "transparent", gifA: "aj", gifP: "blue", gifH: "hank", gifM: "math"};
 const edits = new Map();
 let draft, timer, writeTask, failedEdit, desiredPreset = null, switching = false, panelCurrent = false, revealed = null;
 

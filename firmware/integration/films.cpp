@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include "Layer_Background.h"
 #include "Layer_Scrolling.h"
 #include "render.h"
@@ -28,6 +29,17 @@ int main(int argc, char** argv) {
     static compositor::FilmCaches caches;
     caches.begin();
     films::Player player;
+    if (getenv("RENDER_CARD") && !getenv("RENDER_NO_CARD")) {
+        player.setReader([](const char* path, uint32_t offset, uint8_t* dst, uint32_t length) {
+            std::string file = std::string(getenv("RENDER_CARD")) + path;
+            FILE* f = fopen(file.c_str(), "rb");
+            if (!f) return false;
+            bool ok = fseek(f, offset, SEEK_SET) == 0 && fread(dst, 1, length, f) == length;
+            if (getenv("RENDER_BAD_CARD")) dst[0] ^= 1;
+            fclose(f);
+            return ok;
+        });
+    }
     uint32_t started[display::widgetCount]{}, quotes[]{12345,6543,300,999,9000,12200};
     display::Chart chart{11000,13,7,{{9000,11000,6700,10500}},1};
     display::Market market{13050,5000000,250000000};
@@ -49,7 +61,7 @@ int main(int argc, char** argv) {
     if (!callin) callin = "TELETHON CALL-IN";
     display::Stack stack{};
     for (char* word = strtok(argv[1], ","); word; word = strtok(nullptr, ",")) {
-        if (stack.count >= display::widgetCount) return 1;
+        if (stack.count >= display::stackLimit) return 1;
         stack.ids[stack.count++] = atoi(word);
     }
     compositor::Levels levels{strtof(argv[2],nullptr),strtof(argv[3],nullptr)};

@@ -57,6 +57,7 @@ void display::setSpliceInterval(uint8_t seconds) { fprintf(stderr, "splice %u\n"
 void display::setFx(uint8_t melt, uint8_t hue) {
     fprintf(stderr, "fx %u %u\n", melt, hue);
 }
+void display::restartFilms() { fprintf(stderr, "restart films\n"); }
 void display::beginTake() { fprintf(stderr, "beginTake\n"); }
 void display::endTake() { fprintf(stderr, "endTake\n"); }
 void display::cancelFile() {}

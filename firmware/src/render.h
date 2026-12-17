@@ -8,16 +8,24 @@
 
 namespace compositor {
 struct FilmCaches {
-    films::Cache entries[sizeof(filmLibrary)/sizeof(filmLibrary[0])];
-    uint8_t indices[filmPixelCount];
+    // Keep the original one full-width + seven portrait buffer budget.
+    // Slots follow visible draw order. A new stack invalidates the layout.
+    films::Cache entries[8];
+    uint8_t indices[(128 + 7*96)*96];
 
     void begin() {
-        uint8_t* next = indices;
-        for (size_t i=0; i<sizeof(entries)/sizeof(entries[0]); ++i) {
-            entries[i].frame = nullptr;
-            entries[i].indices = next;
-            next += filmLibrary[i].width * 96;
-        }
+        for (auto& entry : entries) entry.frame = nullptr;
+    }
+
+    films::Cache& claim(unsigned& count, unsigned& used, unsigned width) {
+        // The first slot is always full-width so deeper stacks can reuse it
+        // as scratch after its pixels have been copied to the framebuffer.
+        unsigned size = (count ? width : 128) * 96;
+        if (count >= 8 || used + size > sizeof(indices)) return entries[0];
+        auto& entry = entries[count++];
+        entry.indices = indices + used;
+        used += size;
+        return entry;
     }
 };
 
@@ -28,11 +36,15 @@ void render(scenes::Surface& background, const display::Stack& stack, Levels lev
             films::Player& filmPlayer, FilmCaches& filmCaches, Scroll scroll) {
     background.fillScreen({0,0,0});
     auto* pixels = background.backBuffer();
+    unsigned count = 0, used = 0;
     compositor::layers(stack, [&](uint8_t id) {
         int slot = filmSlot(id);
         if (id == 0) std::copy_n(sdPixels, 128 * 96, pixels);
         else if (id == 1) scenes::blood(background, chart);
-        else if (slot >= 0) filmPlayer.overlay(pixels, filmLibrary[slot], filmCaches.entries[slot], now-started[id]);
+        else if (slot >= 0) {
+            const auto& film = filmLibrary[slot];
+            filmPlayer.overlay(pixels, film, filmCaches.claim(count, used, film.width), now-started[id]);
+        }
         else if (id == 7) scenes::ticker(background, quotes, now-started[id]);
         else if (id == 14) scenes::banner(background, joinText, now-started[id], 0, {8,13,28});
         else if (id == 15) scenes::price(background, market.mark);

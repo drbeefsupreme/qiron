@@ -67,7 +67,7 @@ function drawStack(widgets) {
   for (const [index, id] of widgets.entries()) {
     const row = document.createElement("li");
     const name = document.createElement("strong");
-    name.textContent = widgetNames[id];
+    name.textContent = widgetNames[id] ?? id;
     row.dataset.index = index;
     row.onpointerdown = event => dragRow(event, row, index);
     row.append(name);
@@ -76,7 +76,7 @@ function drawStack(widgets) {
       button.type = "button";
       button.dataset.id = id;
       button.dataset.step = step;
-      button.title = title + " · " + widgetNames[id];
+      button.title = title + " · " + (widgetNames[id] ?? id);
       button.setAttribute("aria-label", button.title);
       button.textContent = glyph;
       button.disabled = step === -1 && index === 0 || step === 1 && index === widgets.length - 1;

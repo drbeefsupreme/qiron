@@ -44,6 +44,26 @@ defmodule Qiron.Panel do
 
   def handle_call({:command, {:take, rev}}, _, s), do: take(rev, s)
 
+  def handle_call({:command, {:restart, rev}}, _, s) do
+    scene = market(:panel)
+
+    cond do
+      scene.revision != rev or scene.dirty ->
+        {:reply, :stale, s}
+
+      s.port != nil and s.restore != :done ->
+        {:reply, :not_ready, s}
+
+      "sd" in scene.widgets and scene.gif.playing and scene.gif.file != "" and
+          not Enum.any?(scene.widgets, &String.starts_with?(&1, "math-")) ->
+        # Direct file selection rewinds a card-only take on the previous firmware.
+        live_command(s, {39, scene.gif.file}, :restart_films)
+
+      true ->
+        live_command(s, {53, ""}, :restart_films)
+    end
+  end
+
   def handle_call({:command, {:live_fx, melt, hue} = cmd}, _, s)
       when melt in 0..100 and hue in 0..100 do
     cond do
@@ -236,7 +256,9 @@ defmodule Qiron.Panel do
         exact = if gif.playing and gif.file != "", do: [{39, gif.file}], else: []
         stop = if gif.playing, do: [], else: [{22, ""}]
         cue = if action, do: [{Display.method(action), ""}], else: []
-        stop ++ [{Display.method(gif.preset), ""}] ++ exact ++ cue
+        # Math cuts use exact-file playback (39), including on pre-math firmware.
+        folder = if gif.preset == "gifM", do: [], else: [{Display.method(gif.preset), ""}]
+        stop ++ folder ++ exact ++ cue
       else
         []
       end

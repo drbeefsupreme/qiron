@@ -8,7 +8,7 @@ defmodule Qiron.Web do
     at: "/",
     from: {:qiron, "priv/static"},
     only:
-      ~w(style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js position.js app.js booth.js reset.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif daniel.gif warren-buffett.gif archivo-black.ttf barlow-condensed.ttf terminal)
+      ~w(math style.css compositor.css stage.css screen-cues.js phrase-picker.js splice-jfk.png splice-911.png mixer.js compositor.js exchange.css pnl.js position.js app.js booth.js reset.js stage.js telethon.gif dr-crow.gif dr-beef.gif peter-thiel.gif santa.gif solid-snake.gif daniel.gif warren-buffett.gif archivo-black.ttf barlow-condensed.ttf terminal)
   )
 
   plug(:match)
@@ -19,6 +19,11 @@ defmodule Qiron.Web do
   get("/", do: page(conn, "audience"))
   get("/advanced", do: page(conn, "advanced"))
   get("/stage", do: page(conn, "stage"))
+
+  get "/mathpocalypse" do
+    page(conn, if(Map.has_key?(conn.query_params, "cuts"), do: "cutaways", else: "mathpocalypse"))
+  end
+
   get("/operator", do: page(conn, "operator"))
   get("/terminal", do: page(conn, "terminal"))
   get("/api/stage", do: respond_scene(conn, Market.call(:stage)))
@@ -75,6 +80,9 @@ defmodule Qiron.Web do
   post "/api/operator" do
     command =
       case conn.body_params do
+        %{"reset_math" => true} ->
+          :reset_math
+
         %{"preset" => id} when is_binary(id) ->
           {:preset, id}
 
@@ -99,6 +107,9 @@ defmodule Qiron.Web do
 
         %{"mode" => mode} ->
           {:mode, mode}
+
+        %{"restart" => revision} when is_integer(revision) ->
+          {:restart, revision}
 
         %{"take" => revision} when is_integer(revision) ->
           {:take, revision}
@@ -178,6 +189,7 @@ defmodule Qiron.Web do
         conn |> send_resp(403, "Forbidden") |> halt()
 
       Plug.Router.match_path(conn) in [
+        "/mathpocalypse",
         "/operator",
         "/terminal",
         "/api/operator",

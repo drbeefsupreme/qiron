@@ -2,8 +2,12 @@ defmodule Qiron.Display do
   @ids ~w(sd chart intro crow beef peter santa ticker line1 line2 line3 line4 line5 lineF join price interest callin snake daniel leader rekt buffett)
        |> Enum.with_index()
        |> Map.new()
+       |> Map.merge(Qiron.Mathpocalypse.widget_ids())
+  @stack_limit 23
   @gif_widgets ~w(sd line1 line2 line3 line4 line5 lineF)
-  @builtins Qiron.Scenes.builtins()
+  @booth Qiron.Scenes.builtins()
+  @builtins @booth ++ Qiron.Mathpocalypse.scenes()
+  @builtin_ids Enum.map(@builtins, &elem(&1, 0))
   @defaults Map.new(@builtins, fn {id, _, scene} -> {id, scene} end)
 
   defstruct preset_id: "gif",
@@ -27,7 +31,8 @@ defmodule Qiron.Display do
     "gifT" => "transparent",
     "gifA" => "aj",
     "gifP" => "blue",
-    "gifH" => "hank"
+    "gifH" => "hank",
+    "gifM" => "math"
   }
 
   @effects ~w(runFeatureDemo drawRandomShapes drawRandomPixels hitShapes hitPixels setBlackBackground setRedBackground toggleBlinking nextGif noGif enableGifsLoop disableGifsLoop gifK gifO gifF gifD gifJ gifS gifB gifT gifA gifP gifH clearLoops)
@@ -161,7 +166,7 @@ defmodule Qiron.Display do
   def restore_presets(old, draft) do
     remembered = Map.get(old, :templates, %{})
 
-    for {id, _, _} <- @builtins, into: %{} do
+    for {id, _, _} <- @booth, into: %{} do
       base = %{builtin(id) | brightness: draft.brightness}
 
       scene =
@@ -183,13 +188,31 @@ defmodule Qiron.Display do
     end
   end
 
-  def preset_list(presets) do
-    builtin_ids = Enum.map(@builtins, &elem(&1, 0))
+  # Materialize a cutaway only when first requested. Unused film settings
+  # should not enlarge every market snapshot on the Pi.
+  def load_preset(presets, id, brightness) do
+    case Map.fetch(presets, id) do
+      {:ok, %{scene: scene}} ->
+        {:ok, scene, presets}
 
+      :error when is_map_key(@defaults, id) ->
+        scene = %{builtin(id) | brightness: brightness}
+        {:ok, scene, Map.put(presets, id, %{scene: scene, name: name(id)})}
+
+      :error ->
+        :error
+    end
+  end
+
+  def preset_list(presets, selected) do
     custom =
-      presets |> Map.drop(builtin_ids) |> Enum.sort_by(fn {_, p} -> String.downcase(p.name) end)
+      presets |> Map.drop(@builtin_ids) |> Enum.sort_by(fn {_, p} -> String.downcase(p.name) end)
 
-    Enum.map(@builtins, fn {id, name, _} -> %{id: id, name: name} end) ++
+    # Keep the original booth rail compact when switching between shows.
+    current = for "math-" <> _ = id <- Enum.uniq(selected), do: %{id: id, name: presets[id].name}
+
+    Enum.map(@booth, fn {id, name, _} -> %{id: id, name: name} end) ++
+      current ++
       Enum.map(custom, fn {id, p} -> %{id: id, name: p.name} end)
   end
 
@@ -211,6 +234,9 @@ defmodule Qiron.Display do
     {:ok, next, if(name == "clear", do: "clearLoops")}
   end
 
+  defp apply_cue(d, "gifM"),
+    do: {:ok, %{d | gif: %{preset: "gifM", file: "/gifs/math/knot.gif", playing: true}}, nil}
+
   defp apply_cue(d, preset) when is_map_key(@folders, preset),
     do: {:ok, %{d | gif: %{preset: preset, file: "", playing: true}}, nil}
 
@@ -231,8 +257,11 @@ defmodule Qiron.Display do
     end
   end
 
+  def change(%{preset_id: "math-" <> _ = id} = d, :reset_math),
+    do: {:ok, %{builtin(id) | brightness: d.brightness}}
+
   def change(d, {:widgets, widgets}) when is_list(widgets) do
-    if length(widgets) <= map_size(@ids) and Enum.uniq(widgets) == widgets and
+    if length(widgets) <= @stack_limit and Enum.uniq(widgets) == widgets and
          Enum.all?(widgets, &Map.has_key?(@ids, &1)),
        do: {:ok, %{d | widgets: widgets}},
        else: :invalid
@@ -266,6 +295,8 @@ defmodule Qiron.Display do
     end
   end
 
+  def change(d, {:gif, "gifM", ""}), do: change(d, {:gif, "gifM", "/gifs/math/knot.gif"})
+
   def change(d, {:gif, preset, file})
       when is_map_key(@folders, preset) and is_binary(file) and byte_size(file) <= 240 do
     cond do
@@ -281,6 +312,10 @@ defmodule Qiron.Display do
   end
 
   def change(d, {:playing, false}), do: {:ok, %{d | gif: %{d.gif | playing: false}}}
+
+  def change(%{gif: %{preset: "gifM"}} = d, {:playing, true}),
+    do: {:ok, %{d | gif: %{d.gif | playing: true}}}
+
   def change(d, {:playing, true}), do: {:ok, %{d | gif: %{d.gif | playing: true, file: ""}}}
 
   def change(d, {:macro, name}) when name in ["clear", "clearText"] do

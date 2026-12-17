@@ -32,7 +32,7 @@ function renderStage(data) {
     widgets.forEach((id, i) => {
       if (i) caption.append(" / ");
       const label = document.createElement("span");
-      label.textContent = widgetNames[id] || (id === "lineF" ? "Feature line" : "Line " + id.slice(4));
+      label.textContent = widgetNames[id] || (id.startsWith("math-") ? id : id === "lineF" ? "Feature line" : "Line " + id.slice(4));
       if (id === "callin" || stageSource[id] === id) label.id = "stage-" + id;
       caption.append(label);
     });

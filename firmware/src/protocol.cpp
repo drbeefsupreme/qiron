@@ -60,7 +60,7 @@ static bool fieldLength(uint8_t id, uint16_t size) {
     if (id == 38) return size >= 28 && size <= 396 && (size - 12) % 16 == 0;
     if (id == 39) return size > 0 && size <= 240;
     if (id == 43) return size == 24;
-    if (id == 44) return size >= 2 && size <= 2 + display::widgetCount;
+    if (id == 44) return size >= 2 && size <= 2 + display::stackLimit;
     if (id == 48) return size > 0 && size <= 240;
     if (id == 49) return size == 20;
     if (id == 50) return size >= 1 && size <= 120;
@@ -72,7 +72,7 @@ static bool fieldLength(uint8_t id, uint16_t size) {
 static bool validLength() {
     if (method == 37 || method == 40) return length == 1;
     if (method == 41) return length >= 1 && length <= maxText + 5;
-    if (method == 42) return length == 0;
+    if (method == 42 || method == 53) return length == 0;
     if (method == 45) return length == 2;
     if (method == 46) return length == 5;
     if (method == 47) return length == 1;
@@ -293,7 +293,7 @@ static bool field(uint8_t id, uint8_t* bytes, uint16_t size, bool staged) {
         stack.hue = bytes[1];
         for (unsigned i = 2; i < size; ++i) {
             uint8_t widget = bytes[i];
-            if (widget >= sizeof(stack.ids) || memchr(stack.ids, widget, stack.count)) return false;
+            if ((widget >= 23 && widget < 32) || widget >= display::widgetCount || stack.contains(widget)) return false;
             stack.ids[stack.count++] = widget;
         }
         if (staged) {
@@ -376,6 +376,10 @@ static bool dispatch() {
     payload[length] = 0;
     if (method == 41) return draft.ready && field(payload[0], payload+1, length-1, true);
     if (method == 42) return take();
+    if (method == 53) {
+        display::restartFilms();
+        return true;
+    }
     if (method == 45) {
         if (payload[0] > 100 || payload[1] > 100) return false;
         display::setFx(payload[0], payload[1]);

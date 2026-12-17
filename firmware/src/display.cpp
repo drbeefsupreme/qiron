@@ -63,7 +63,7 @@ struct Gif {
 DMAMEM films::Player filmPlayer;
 DMAMEM compositor::FilmCaches filmCaches;
 display::Stack stack{7, {0,8,9,10,11,12,13}, 0, 0};
-uint32_t mask = 0x3f01;
+display::Stack active = stack;
 char joinText[241], callinText[121];
 uint32_t started[display::widgetCount], lastComposition, lastScroll;
 uint32_t quotes[6];
@@ -96,11 +96,28 @@ uint8_t preset = 4;
 bool sdReady, playing = true, cycling = true, decoding;
 uint32_t lastSelection, lastFrame, frameDelay;
 
-bool includes(uint8_t id) {
-    for (unsigned i = 0; i < stack.count; ++i)
-        if (stack.ids[i] == id) return true;
-    return false;
+// Independent of the live and staged GIF decoders. Keep likely layer files open
+// so a composite can advance several GIFs without walking the directory each tick.
+bool readLayer(const char* path, uint32_t offset, uint8_t* dst, uint32_t length) {
+    if (!sdReady) return false;
+    struct Slot { const char* path; File file; };
+    static Slot slots[4];
+    static unsigned next;
+    Slot* found = nullptr;
+    for (auto& slot : slots) {
+        if (slot.path == path) found = &slot; // fixed strings in filmLibrary
+    }
+    if (!found) {
+        found = &slots[next++ % 4];
+        found->file.close();
+        found->path = path;
+        found->file = SD.open(path);
+    }
+    auto& file = found->file;
+    return file && file.seek(offset) && file.read(dst, length) == length;
 }
+
+bool includes(uint8_t id) { return stack.contains(id); }
 
 void fill(rgb24 color) {
     sdSurface.fillScreen(color);
@@ -264,6 +281,7 @@ void drawPixels(uint32_t elapsed) {
 namespace display {
 
 void begin() {
+    filmPlayer.setReader(readLayer);
     filmCaches.begin();
     matrix.addLayer(&background);
     sdSurface.begin();
@@ -319,17 +337,14 @@ void speed(uint8_t layer, uint8_t value) {
 void brightness(uint8_t value) { matrix.setBrightness(value); }
 
 static void activate() {
-    uint32_t next = 0;
     auto now = millis();
-    constexpr uint32_t tickerMask = (1u << 7) | (1u << 16);
-    uint32_t tickerStart = mask & tickerMask ? started[mask & (1u << 7) ? 7 : 16] : now;
+    uint32_t tickerStart = active.contains(7) ? started[7] : active.contains(16) ? started[16] : now;
     for (unsigned i=0; i<stack.count; ++i) {
         auto id = stack.ids[i];
-        next |= 1u << id;
-        if (!(mask & (1u << id))) started[id] = now;
+        if (!active.contains(id)) started[id] = now;
     }
-    if (next & tickerMask) started[7] = started[16] = tickerStart;
-    if ((mask & 1) && !(next & 1)) {
+    if (stack.contains(7) || stack.contains(16)) started[7] = started[16] = tickerStart;
+    if (active.contains(0) && !stack.contains(0)) {
         closeGif();
         demoVisible = false;
         feature.setVisible(true);
@@ -337,7 +352,8 @@ static void activate() {
         shapesLeft = pixelBurstsLeft = 0;
         pixelsTimed = blinking = false;
     }
-    mask = next;
+    active = stack;
+    filmCaches.begin();
     fades.set(stack.melt, stack.hue, now);
     dirty = true;
 }
@@ -631,6 +647,20 @@ void endTake() {
     while (background.isSwapPending()) {}
 }
 
+void restartFilms() {
+    auto now = millis();
+    for (uint8_t i = 0; i < active.count; ++i) {
+        auto id = active.ids[i];
+        if (filmSlot(id) >= 0) started[id] = now;
+    }
+    if (active.contains(0) && decoding && playing) {
+        live->decoder.reset();
+        frameDelay = 0;
+        animateGif(now);
+    }
+    dirty = true;
+}
+
 void tick() {
     auto now = millis();
     if (now - lastScroll >= 8) {
@@ -647,13 +677,14 @@ void tick() {
         compositor::layers(stack, [&](uint8_t id) {
             int slot = filmSlot(id);
             if (slot >= 0)
-                changed |= filmCaches.entries[slot].frame != &films::frameAt(filmLibrary[slot], now-started[id]);
+                changed |= &films::frameAt(filmLibrary[slot], lastComposition-started[id]) !=
+                           &films::frameAt(filmLibrary[slot], now-started[id]);
             if (id == 7 || id == 14 || id == 16 || id == 17 || (id == 21 && alertShowing) || (id >= 8 && id < 14 && (hasText[id-8] || (id == 13 && demoVisible)))) changed = true;
         });
         if (changed) compose(now);
         else lastComposition = now;
     }
-    if (!(mask & 1)) return;
+    if (!active.contains(0)) return;
     if (demoVisible && !demo.getStatus()) {
         demo.setVisible(false);
         feature.setVisible(true);

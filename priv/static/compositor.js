@@ -147,20 +147,27 @@
       if (i % 16 === 15) await new Promise(resolve => setTimeout(resolve, 0));
     }
     const ends = frames.map(frame => frame.end);
-    return (ctx, elapsed) => {
+    const draw = (ctx, elapsed) => {
       const phase = elapsed % duration;
       const i = ends.findIndex(end => phase < end);
       ctx.drawImage(atlas, i % columns * w, Math.floor(i / columns) * h, w, h,
         (width - w) / 2, (height - h) / 2, w, h);
     };
+    draw.interval = Math.min(...ends.map((end, i) => end - (ends[i-1] || 0)));
+    draw.duration = duration;
+    draw.frames = frames.length;
+    return draw;
   }
+
+  window.QyronFilm = loadFilm;
 
   function film(key) {
     let entry = cache.get(key);
     if (!entry || Date.now() >= entry.retryAt) {
       entry = {draw: null, retryAt: Infinity};
       cache.set(key, entry);
-      loadFilm(films[key]).then(draw => { entry.draw = draw; }, error => {
+      const path = films[key] || "math/" + key.slice(5) + ".gif";
+      entry.ready = loadFilm(path).then(draw => { entry.draw = draw; }, error => {
         console.warn(error);
         entry.retryAt = Date.now() + 10000;
       });
@@ -401,7 +408,7 @@
     return splicePhotos;
   }
 
-  window.QyronCanvas = function (canvas) {
+  window.QyronCanvas = function (canvas, {instantFx = false, manual = false} = {}) {
     canvas.width = width;
     canvas.height = height;
     const g = canvas.getContext("2d", {alpha: false, willReadFrequently: true});
@@ -414,7 +421,7 @@
     let knownAlerts = null, pendingAlerts = [], currentAlert = null, alertStart = 0;
 
     function render(now) {
-      request = requestAnimationFrame(render);
+      if (!manual) request = requestAnimationFrame(render);
       if (now - previousFrame < 32) return;
       const gap = now - previousFrame;
       previousFrame = now;
@@ -423,7 +430,9 @@
       for (const id of visible) {
         const elapsed = Math.max(0, now - started.get(id));
         if (id === "sd") {
-          if (!scene.gif || scene.gif.playing !== false) {
+          if (scene.sd_widgets && scene.gif?.playing) {
+            for (const key of scene.sd_widgets) film(key).draw?.(g, elapsed);
+          } else if (!scene.gif || scene.gif.playing !== false) {
             lettering(g, fonts.small, "#667480", "PANEL SD MEDIA", 29, 39);
             lettering(g, fonts.small, "#89959e", "HARDWARE ONLY", 32, 50);
           }
@@ -449,7 +458,7 @@
           if (currentAlert) liquidation(g, currentAlert, now - alertStart);
         } else if (id === "ticker") {
           ticker(g, scene.tickers, now - tickerStart);
-        } else if (Object.prototype.hasOwnProperty.call(films, id)) {
+        } else if (Object.prototype.hasOwnProperty.call(films, id) || /^math-[a-z0-9-]+$/.test(id)) {
           const entry = film(id);
           if (entry.draw) entry.draw(g, elapsed);
           else if (entry.retryAt !== Infinity)
@@ -462,7 +471,8 @@
           }
         }
       }
-      const melt = meltRamp.level(now), hue = hueRamp.level(now);
+      const melt = instantFx ? scene.melt : meltRamp.level(now);
+      const hue = instantFx ? scene.hue : hueRamp.level(now);
       if (melt || hue) effects(g, melt, hue, now);
       if (scene.screen_cue) {
         const elapsed = Math.max(0, now - cueStart);
@@ -490,7 +500,7 @@
     return {
       update(nextScene) {
         if (destroyed) return;
-        const now = performance.now();
+        const now = manual ? 0 : performance.now();
         meltRamp.set(nextScene.melt ?? 0, now);
         hueRamp.set(nextScene.hue ?? 0, now);
         const cue = nextScene.screen_cue;
@@ -520,6 +530,13 @@
           }
           knownAlerts = new Set(recent.map(event => event.seq));
         }
+        if (scene?.gif?.file !== nextScene.gif?.file) started.delete("sd");
+        if (nextScene.restart_at != null && scene?.restart_at !== nextScene.restart_at) {
+          for (const key of nextScene.widgets) {
+            if (key === "sd" || key in films || key.startsWith("math-"))
+              started.set(key, now - nextScene.restart_elapsed_ms);
+          }
+        }
         scene = nextScene;
         const widgets = scene.widgets || legacy[scene.mode] || [scene.mode];
         if (widgets.includes("ticker") || widgets.includes("interest")) tickerStart ??= now;
@@ -541,7 +558,19 @@
             ? old.distance + (now - old.since) * old.speed / 1000 : 0;
           return {active, distance, speed, since: now};
         });
-        if (!request) render(now);
+        if (!manual && !request) render(now);
+      },
+      async prepare() {
+        const media = visible.flatMap(id => id === "sd" ? scene.sd_widgets || [] : [id])
+          .filter(id => Object.hasOwn(films, id) || id.startsWith("math-")).map(film);
+        await Promise.all(media.map(entry => entry.ready));
+        if (media.some(entry => !entry.draw)) throw Error("Unable to load some layers.");
+        return media.map(({draw}) => ({duration:draw.duration, frames:draw.frames, interval:draw.interval}));
+      },
+      frameAt(ms) {
+        if (!manual) throw Error("A manual canvas is required.");
+        render(ms);
+        return g.getImageData(0,0,width,height).data;
       },
       destroy() {
         destroyed = true;

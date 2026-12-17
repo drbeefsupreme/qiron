@@ -141,6 +141,10 @@ defmodule Qiron.Market do
     end
   end
 
+  def handle_call(:restart_films, _, {s, writer, fx}) do
+    {:reply, :ok, {s, writer, Map.put(fx, :restart_at, now_ms())}}
+  end
+
   def handle_call(:flush, _, {s, writer, fx}) do
     Snapshot.save(writer, s)
     Snapshot.flush(writer)
@@ -177,6 +181,8 @@ defmodule Qiron.Market do
     {:reply,
      Map.merge(scene, %{
        screen_cue: cue,
+       restart_at: fx[:restart_at],
+       restart_elapsed_ms: if(fx[:restart_at], do: now - fx.restart_at, else: 0),
        splice_seconds: s.splice_seconds,
        splice_generation: fx.splice_generation,
        splice_elapsed_ms: if(s.splice_seconds == 0, do: 0, else: now - fx.splice_at)
@@ -185,6 +191,10 @@ defmodule Qiron.Market do
 
   def handle_call(command, _, {s, writer, fx}) do
     {next, reply} = apply_command(command, s)
+
+    fx =
+      if match?({:take, _}, command) and reply == :ok, do: Map.delete(fx, :restart_at), else: fx
+
     {:reply, reply, {next, writer, persist(next, s, fx)}}
   end
 
@@ -329,7 +339,7 @@ defmodule Qiron.Market do
        dirty: s.draft != s.display or s.pending_action != nil,
        live_mode: s.display.mode,
        live_preset_id: s.display.preset_id,
-       presets: Display.preset_list(s.presets),
+       presets: Display.preset_list(s.presets, [s.draft.preset_id, s.display.preset_id]),
        live_melt: s.display.melt,
        live_hue: s.display.hue,
        action: s.pending_action
@@ -343,9 +353,9 @@ defmodule Qiron.Market do
   end
 
   defp apply_command({:preset, id}, s) do
-    case Map.fetch(s.presets, id) do
-      {:ok, _} when id == s.draft.preset_id -> {s, :ok}
-      {:ok, preset} -> edit(s, preset.scene, nil)
+    case Display.load_preset(s.presets, id, s.draft.brightness) do
+      {:ok, _, _} when id == s.draft.preset_id -> {s, :ok}
+      {:ok, scene, presets} -> edit(%{s | presets: presets}, scene, nil)
       :error -> {s, :invalid}
     end
   end
@@ -744,6 +754,7 @@ defmodule Qiron.Market do
       melt: display.melt,
       hue: display.hue,
       gif: display.gif,
+      sd_widgets: Qiron.Mathpocalypse.preview(display.gif.file),
       brightness: display.brightness,
       mark_cents: s.mark,
       candles: Enum.reverse(s.candles),

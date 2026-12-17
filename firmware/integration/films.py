@@ -2,6 +2,7 @@ from bisect import bisect_right
 from pathlib import Path
 import sys
 import os
+import json
 import subprocess
 import tempfile
 
@@ -18,11 +19,23 @@ with tempfile.TemporaryDirectory() as directory:
                     "-I", library, "-I", build, "-I", smartmatrix, firmware / "integration/films.cpp",
                     library / "AnimatedGIF.cpp", smartmatrix / "MatrixFont.cpp", smartmatrix / "Layer.cpp",
                     *sorted(Path(directory).glob("*.o")), "-o", renderer], check=True)
+    os.environ["RENDER_CARD"] = directory
+    card = Path(directory) / "gifs/math"
+    card.mkdir(parents=True)
+
     def draw(ids, times, melt=0, hue=0):
         return subprocess.check_output([renderer, ids, str(melt), str(hue), *map(str, times)])
 
     names = ["telethon.gif", "dr-crow.gif", "dr-beef.gif", "peter-thiel.gif", "santa.gif", "solid-snake.gif", "daniel.gif", "warren-buffett.gif"]
-    for id, filename in zip([2,3,4,5,6,18,19,22], names):
+    bank = json.loads((firmware.parent / "priv/static/math/catalog.json").read_text())
+    card_ids = {item["id"] for item in bank if "renderer" in item}
+    for item in bank:
+        if item["id"] in card_ids:
+            file = item["key"] + ".gif"
+            (card / file).symlink_to(firmware.parent / "priv/static/math" / file)
+    original = list(zip([2,3,4,5,6,18,19,22], names))
+    math = [(item["id"], "math/" + item["key"] + ".gif") for item in bank]
+    for id, filename in original + math:
         duration = 24000 if id == 2 else 10000
         frames = []
         starts = []
@@ -35,7 +48,11 @@ with tempfile.TemporaryDirectory() as directory:
                 frames.append(panel.tobytes())
                 starts.append(elapsed)
                 elapsed += frame.info["duration"]
-        assert elapsed == duration
+        if id < 32:
+            assert elapsed == duration
+        else:
+            assert elapsed > 0 and image.size == (128,96)
+            duration = elapsed
         samples = sorted(set(starts + [start - 1 for start in starts[1:]] + [duration-1, duration, duration+7231, duration*3+5299]))
         rgb = draw(str(id), samples)
         size = 128 * 96 * 3
@@ -43,7 +60,27 @@ with tempfile.TemporaryDirectory() as directory:
         for i, ms in enumerate(samples):
             frame = bisect_right(starts, ms % elapsed) - 1
             assert rgb[i*size:(i+1)*size] == frames[frame], (filename, ms)
+        if id in card_ids:
+            # Card absent and card with incorrect contents must give the
+            # same low-rate backup at the right phase, including wrap.
+            for fault in ["RENDER_NO_CARD", "RENDER_BAD_CARD"]:
+                os.environ[fault] = "1"
+                checks = [0, 399, 400, 1279, 3200, 6399, 6400, 7219]
+                backup = draw(str(id), checks)
+                for i, ms in enumerate(checks):
+                    index = bisect_right(starts, ms % elapsed // 400 * 400) - 1
+                    assert backup[i*size:(i+1)*size] == frames[index], (filename, ms, fault)
+                del os.environ[fault]
         print(f"{filename}: {len(frames)} frames, {elapsed} ms, all pixels matched")
+
+    # More than six full-width films force scratch reuse. Check mixed widths too.
+    for stack in [[3,32,66,40,45,97,53,108,42],[32,41,38,70,36,55,82,100,111]]:
+        composite = Image.new("RGB",(128,96))
+        for widget in stack:
+            with Image.open(firmware.parent / "priv/static" / dict(original + math)[widget]) as source:
+                art = source.convert("RGBA")
+                composite.paste(art,((128-source.width)//2,0),art)
+        assert draw(",".join(map(str,stack)),[0,0]) == 2*composite.tobytes()
 
     stack = "0,3,4,5,6,18,19,22"
     base = Image.new("RGB", (128,96), (14,22,38))

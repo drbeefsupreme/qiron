@@ -4,8 +4,15 @@
 
 namespace display {
 enum class Mode : uint8_t { gif, blood, intro, crow, beef };
-constexpr uint8_t widgetCount = 23;
-struct Stack { uint8_t count, ids[widgetCount], melt, hue; };
+constexpr uint8_t stackLimit = 23;
+constexpr uint8_t widgetCount = 113;
+struct Stack {
+    uint8_t count, ids[stackLimit], melt, hue;
+    bool contains(uint8_t id) const {
+        for (uint8_t i = 0; i < count; ++i) if (ids[i] == id) return true;
+        return false;
+    }
+};
 void setJoin(const char* glyphs);
 void setCallin(const char* text);
 void setStack(const Stack& stack);
@@ -32,6 +39,7 @@ struct Chart {
 };
 void begin();
 void tick();
+void restartFilms();
 void text(uint8_t layer, const char* value, int32_t repeats);
 void speed(uint8_t layer, uint8_t value);
 void brightness(uint8_t value);

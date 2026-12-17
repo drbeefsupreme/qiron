@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <title>It’s the Mathpocalypse · QYRON</title>
+  <link rel="stylesheet" href="math/cuts.css">
+  <script defer src="compositor.js"></script>
+  <script defer src="math/cuts.js"></script>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 42 22" aria-hidden="true"><ellipse cx="14" cy="11" rx="12" ry="8" transform="rotate(-26 14 11)"/><ellipse cx="28" cy="11" rx="12" ry="8" transform="rotate(-26 28 11)"/></svg>
+      QYRON <small>It’s the Mathpocalypse</small>
+    </div>
+    <a class="designer" id="designer" href="?rehearse">Open scene designer <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+  </header>
+  <main>
+    <div class="stage">
+      <section aria-label="Monitor">
+        <div class="monitor">
+          <canvas id="picture" width="128" height="96" aria-label="Preview"></canvas>
+          <span id="version" hidden>Original</span>
+        </div>
+        <div class="transport">
+          <button class="toggle" id="toggle" aria-label="Pause" title="Play or pause (Space)"><svg viewBox="0 0 18 18"><path id="playicon" d="M4 3h3v12H4zM11 3h3v12h-3z"/></svg></button>
+          <button id="stepback" aria-label="Previous frame" title="Previous frame (←)"><svg viewBox="0 0 24 24"><path d="M6 6v12m12 0L9 12l9-6z"/></svg></button>
+          <button id="stepforward" aria-label="Next frame" title="Next frame (→)"><svg viewBox="0 0 24 24"><path d="M18 6v12M6 6l9 6-9 6z"/></svg></button>
+          <input id="time" type="range" aria-label="Frame" min="0" max="159" step="1" value="0">
+          <output><strong id="seconds">0.00</strong> <span>/ 6.40</span> s</output>
+          <button id="full" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+        </div>
+        <div class="info mono">
+          <span>128 × 96 &nbsp; · &nbsp; 25 FPS</span>
+          <button id="before" title="Toggle the original version (B)" aria-pressed="false" hidden>Compare original <kbd>B</kbd></button>
+          <span id="frame">FRAME 000</span>
+        </div>
+        <p id="warning" role="alert" hidden></p>
+      </section>
+      <aside>
+        <nav aria-label="Cutaway">
+          <span class="count mono" id="counter"></span>
+          <button id="read" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-4-2-10 1v14"/></svg>Math &amp; sources</button>
+          <button id="prev" title="Previous shot ([)" aria-label="Previous shot"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button id="next" title="Next shot (])" aria-label="Next shot"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </nav>
+        <h1 id="title"></h1>
+        <p id="intro"></p>
+        <div class="details mono"><span>Freeze on a frame</span><span id="cue"></span></div>
+        <div id="cuts"></div>
+        <a class="wide" id="solo" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>Download GIF</span></a>
+      </aside>
+    </div>
+    <section class="library" aria-labelledby="reelTitle">
+      <div class="bar">
+        <h2 id="reelTitle">The cutaways</h2>
+        <button id="reel" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4l12 8-12 8zM20 5v14"/></svg><span>Play all</span></button>
+      </div>
+      <div id="gallery"></div>
+    </section>
+  </main>
+  <dialog id="notes" aria-labelledby="subject">
+    <div class="bar">
+      <h2 id="subject"></h2>
+      <button id="close" aria-label="Close notes" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+    </div>
+    <article id="proof"></article>
+  </dialog>
+</body>
+</html>

@@ -2,6 +2,10 @@
 
 The Too Late Show audience calls the price of Dr. Crow’s unborn child’s blood. Give the audience the root URL. Open `/stage` for an optional browser monitor or projector feed. The physical QYRON runs directly from the Pi with the stage tab closed. Doctor Beef Supreme runs the show from `/operator`.
 
+## Mathpocalypse cutaways
+
+Open [the cutaway gallery](http://chyron.local:4000/mathpocalypse?cuts) to audition 26 animated examples and inspect the math frame by frame. [The Mathpocalypse booth](http://chyron.local:4000/mathpocalypse) has all 74 shots in the 128 × 96 scene designer. The [shoot guide](MATHPOCALYPSE.md) covers playback on the existing firmware, editable layers, GIF export and repeat takes. Use `/mathpocalypse?rehearse` to work locally in the browser.
+
 ## Run a rehearsal
 
 Install Elixir 1.18 or later on Erlang/OTP 27 or later. From this checkout, run the following in zsh.
@@ -166,6 +170,9 @@ The Pi and Teensy use one framed binary protocol over USB serial. Flash the new 
 | 50 | Set call-in banner text | 1–120 printable ASCII bytes |
 | 51 | Leaderboard | Count byte (0–3), then per trader a little-endian uint64 balance in cents, a name length byte (1–16) and that many printable ASCII bytes |
 | 52 | Liquidation alerts | Count byte (0–4), then per event, oldest first, a little-endian uint32 sequence, side byte (1 = long, 2 = short), leverage byte (1–50), uint64 stake lost in cents, a name length byte (1–16) and printable ASCII name |
+| 53 | Restart the displayed films at frame one | Empty |
+
+IDs 32–112 in field 44 are the Mathpocalypse films in [the catalog](priv/static/math/catalog.json). IDs 23–31 are reserved. Exact paths in `/gifs/math/` use method 39 without a folder selection command.
 
 Widget IDs 0–7 are SD, chart, intro, Crow, Beef, Peter, Santa and ticker. IDs 8–13 select scrolls 1–5 and F. IDs 15 and 16 enable the price and open-interest widgets and use field 49. Open interest also uses ticker field 43. ID 18 selects Solid Snake, ID 19 selects Daniel and ID 22 selects Warren Buffett. ID 20 draws the top-three leaderboard in the top-right corner and requires field 51. ID 21 flashes a liquidation banner across the middle for four seconds per event and requires field 52. The Teensy queues up to four alerts it has not seen in the previous list, so resending the same list never replays an alert. ID 17 displays the venue’s call-in number and requires field 50. ID 14 enables the join banner and requires field 48 in its prepared scene. Preload the stack as the first field of a custom scene, then send its required data and take. Live quote and FX updates can run while another scene is staged.
 

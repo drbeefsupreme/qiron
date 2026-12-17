@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mathpocalypse · QYRON</title>
+  <meta name="theme-color" content="#101113">
+  <link rel="stylesheet" href="math/studio.css">
+  <script defer src="screen-cues.js"></script>
+  <script defer src="compositor.js"></script>
+  <script defer src="math/rehearsal.js"></script>
+  <script defer src="math/export.js"></script>
+  <script defer src="math/studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wordmark"><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="currentColor" d="M6 0h19v4h5v5h4v13h-5v4h4v5h-8v-4H6v-4H2V5h4z"/><path fill="#101113" d="M10 7h12v3h4v8h-4v-4h-6v5h3v2h-9z"/></svg>QYRON</div>
+    <div class="slash"></div><h1>Mathpocalypse</h1>
+    <div id="status" role="status"><span id="connection">Connecting</span></div>
+    <a class="small" href="/operator" id="booth">Booth</a>
+    <button class="icon" id="keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" data-icon="keyboard"></button>
+    <a class="button" href="?output" target="_blank" rel="noopener" id="output" data-icon="external">Output</a>
+  </header>
+  <main>
+    <aside class="library">
+      <div class="bank">
+        <div class="row"><h2>Scenes <small id="count"></small></h2>
+          <label id="source" data-icon="layers"><select id="edition" aria-label="Playback source"><option value="math-">Layered</option><option value="math-sd-">SD card</option></select></label>
+        </div>
+        <label class="search" data-icon="search"><input id="search" type="search" placeholder="Find a scene" aria-label="Search scene bank" autocomplete="off"><kbd>/</kbd></label>
+        <div class="tabs" id="categories">
+          <button aria-pressed="true">All</button><button>Timeline</button><button>Portraits</button><button>Gags</button>
+          <button aria-label="Saved scenes" title="Saved scenes" data-icon="bookmark" class="icon"></button>
+        </div>
+      </div>
+      <div id="list" role="group" aria-label="Scene bank"></div>
+    </aside>
+    <section class="desk">
+      <div class="row deskhead">
+        <span class="badge" data-icon="monitor">Preview</span>
+        <span class="meta">128 × 96</span>
+        <div class="tools">
+          <button id="download" class="compact" title="Export a 128 × 96 GIF for the SD card" data-icon="download">GIF</button>
+          <button class="icon" id="reset" title="Restore original scene" aria-label="Restore original scene" data-icon="reset"></button>
+          <button class="icon" id="save" title="Save as a new scene" aria-label="Save as a new scene" data-icon="save"></button>
+          <i></i>
+          <button class="icon" id="grid" title="Toggle LED grid" aria-label="Toggle LED grid" aria-pressed="true" data-icon="grid"></button>
+          <button class="icon" id="full" title="Expand preview (F)" aria-label="Expand preview" data-icon="expand"></button>
+        </div>
+      </div>
+      <div id="screen">
+        <div class="monitor"><canvas width="128" height="96" id="preview" aria-label="Draft scene"></canvas></div>
+      </div>
+      <div class="readout">
+        <div class="row"><h2 id="title"></h2><span class="meta" id="time"></span></div>
+        <p id="prompt"></p>
+      </div>
+      <div class="transport">
+        <button class="icon" data-icon="prev" aria-label="Previous scene" title="Previous scene (←)" id="prev"></button>
+        <button class="icon" data-icon="next" aria-label="Next scene" title="Next scene (→)" id="next"></button>
+        <button class="hot" id="take" disabled><span data-icon="take" id="takeLabel">Take live</span><kbd>Alt ↵</kbd></button>
+      </div>
+      <div id="receipt" role="status"></div>
+    </section>
+    <aside class="inspector">
+      <section class="program">
+        <button id="program" aria-label="Expand live picture"><canvas id="live" width="128" height="96"></canvas></button>
+        <div><span class="badge onair">Output</span><strong id="airTitle">Awaiting signal</strong></div>
+        <button class="icon" aria-label="Recall live scene" title="Recall live preset in preview" id="recall" data-icon="recall"></button>
+      </section>
+      <section>
+        <div class="row"><h2 data-icon="layers">Layers</h2>
+          <button id="add" class="compact" data-icon="plus">Add layer</button>
+        </div>
+        <ol id="layers" aria-label="Layers from front to back"></ol>
+        <p id="stackHint" class="micro"></p>
+      </section>
+      <section>
+        <div class="row"><h2 data-icon="sliders">Compositor</h2>
+          <div class="toggle"><button id="editDraft" aria-pressed="true">Draft</button><button id="editLive" aria-pressed="false">Live</button></div>
+        </div>
+        <div class="faders">
+          <label for="melt" data-icon="drop">Melt</label>
+          <input id="melt" type="range" min="0" max="100"><output for="melt"></output>
+          <label for="hue" data-icon="hue">Hue</label>
+          <input id="hue" type="range" min="0" max="100"><output for="hue"></output>
+          <label for="brightness" data-icon="sun">Brightness</label>
+          <input id="brightness" type="range" min="0" max="255"><output for="brightness"></output>
+        </div>
+        <div class="row"><span id="ramp" class="micro">15s fade on air</span><button id="clear" class="plain" data-icon="reset">Reset FX</button></div>
+      </section>
+      <section class="fx">
+        <div class="row"><h2 data-icon="bolt">One-shots</h2><span id="remaining" class="meta">10 SEC</span></div>
+        <div class="cues"><button data-icon="crack" id="crack">Crack</button><button data-icon="stars" id="stars">Shooting stars</button></div>
+        <details id="splices"><summary>Photo splice</summary><label>Live interval<select id="interval"><option value="0">Off</option><option value="5">5 seconds</option><option value="60">1 minute</option></select></label></details>
+      </section>
+    </aside>
+  </main>
+  <div role="alert" id="problem" hidden></div>
+  <dialog id="drawer">
+    <div class="row"><h2>Add a layer</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
+    <label class="search" data-icon="search"><input id="layerSearch" type="search" aria-label="Find a layer" placeholder="Search layers" autocomplete="off"></label>
+    <div class="tabs" id="layerGroups"><button aria-pressed="true">Overlays</button><button>Timeline</button><button>Portraits</button><button>Gags</button><button>Text</button><button>Booth</button></div>
+    <div id="choices"></div>
+  </dialog>
+  <dialog id="edit">
+    <form id="settings">
+      <div class="row"><h2 id="editTitle">Save as</h2><button type="button" class="icon close" data-icon="close" aria-label="Close"></button></div>
+      <label id="nameField">Scene name<input id="name" maxlength="48" autocomplete="off"></label>
+      <div id="lineFields">
+        <label>Scrolling text<textarea id="text" rows="4" maxlength="32767"></textarea></label>
+        <label>Speed in pixels per second<input id="speed" type="number" min="0" max="255"></label>
+      </div>
+      <div id="sdFields">
+        <label>SD folder<select id="folder"></select></label>
+        <label>GIF filename<input id="file" maxlength="224" autocomplete="off"></label>
+        <p id="filepath"></p>
+      </div>
+      <p id="editError" role="alert"></p>
+      <button id="submit" class="hot">Save</button>
+    </form>
+  </dialog>
+  <dialog id="export">
+    <form id="gifForm">
+      <div class="row"><h2>Export panel GIF</h2><button type="button" class="icon close" data-icon="close" aria-label="Close"></button></div>
+      <label>Filename<input id="filename" maxlength="70" autocomplete="off" required></label>
+      <label>Duration<select id="duration"><option value="0">One loop</option><option value="5000">5 seconds</option><option value="10000">10 seconds</option><option value="20000">20 seconds</option></select></label>
+      <p>Exports the 128 × 96 draft with melt and hue applied. Set brightness on the panel. Mixed loop lengths and scrolls may jump at the seam.</p>
+      <p>Copy the GIF to <code>/gifs/math/</code> on the Teensy card. Choose SD card, then edit the filename with the pencil on its layer.</p>
+      <p id="exportError" role="alert"></p>
+      <button class="hot" id="renderGif">Download GIF</button>
+    </form>
+  </dialog>
+  <dialog id="help">
+    <div class="row"><h2>Recording a take</h2><button class="icon close" data-icon="close" aria-label="Close"></button></div>
+    <dl>
+      <dt>← →</dt><dd>Preview the previous or next scene</dd>
+      <dt>Alt ↵</dt><dd>Take the prepared scene live</dd>
+      <dt>R</dt><dd>Restart the displayed loop for another take</dd>
+      <dt>/</dt><dd>Search the scene bank</dd>
+      <dt>A</dt><dd>Add a layer to the draft</dd>
+      <dt>F</dt><dd>Expand preview</dd>
+      <dt>Esc</dt><dd>Close a window or clear search</dd>
+    </dl>
+    <p>Layered scenes use the Mathpocalypse firmware. SD card scenes play a finished GIF from <code>/gifs/math/</code>. Text and original booth widgets also work on the previous firmware.</p>
+    <p>Edits stay with the preset. Save a copy before remixing. The top layer faces the audience. Live controls go straight to the output.</p>
+    <p>Open Output for a clean 4∶3 recording. Double-click the picture for full screen.</p>
+  </dialog>
+</body>
+</html>
