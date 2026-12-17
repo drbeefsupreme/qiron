@@ -71,7 +71,15 @@ public:
         if (cache.frame != &frame) {
             const uint8_t* data;
             uint32_t size;
-            if (film.path && readFrame(film, frame)) {
+            if (!film.path && film.headerSize) {
+                // Reuse the GIF's global palette without storing it on every frame.
+                size = film.headerSize + frame.length + 1;
+                if (size > sizeof(window)) return;
+                memcpy(window, film.bytes, film.headerSize);
+                memcpy(window + film.headerSize, film.bytes + frame.offset, frame.length);
+                window[size - 1] = 0x3b;
+                data = window;
+            } else if (film.path && readFrame(film, frame)) {
                 data = window;
                 size = film.headerSize + frame.length + 1;
             } else {

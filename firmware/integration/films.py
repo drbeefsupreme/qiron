@@ -9,13 +9,15 @@ import tempfile
 from PIL import Image, ImageSequence
 
 firmware = Path(__file__).resolve().parents[1]
-build = firmware / ".pio/build/teensy41/films"
-library = firmware / ".pio/libdeps/teensy41/AnimatedGIF/src"
+flash = "--flash" in sys.argv
+profile = "mathflash" if flash else "teensy41"
+build = firmware / f".pio/build/{profile}/films"
+library = firmware / f".pio/libdeps/{profile}/AnimatedGIF/src"
 with tempfile.TemporaryDirectory() as directory:
     renderer = Path(directory) / "render"
-    smartmatrix = firmware / ".pio/libdeps/teensy41/SmartMatrix/src"
+    smartmatrix = firmware / f".pio/libdeps/{profile}/SmartMatrix/src"
     subprocess.run(["cc", "-O2", "-c", *sorted(smartmatrix.glob("Font_*.c"))], cwd=directory, check=True)
-    subprocess.run(["c++", "-O2", "-std=c++17", "-D__LINUX__", "-DreadFLASH=readMem", "-I", firmware / "src",
+    subprocess.run(["c++", "-O2", "-std=c++17", "-D__LINUX__", *(["-DQIRON_FLASH_ONLY"] if flash else []), "-DreadFLASH=readMem", "-I", firmware / "src",
                     "-I", library, "-I", build, "-I", smartmatrix, firmware / "integration/films.cpp",
                     library / "AnimatedGIF.cpp", smartmatrix / "MatrixFont.cpp", smartmatrix / "Layer.cpp",
                     *sorted(Path(directory).glob("*.o")), "-o", renderer], check=True)
@@ -28,12 +30,22 @@ with tempfile.TemporaryDirectory() as directory:
 
     names = ["telethon.gif", "dr-crow.gif", "dr-beef.gif", "peter-thiel.gif", "santa.gif", "solid-snake.gif", "daniel.gif", "warren-buffett.gif"]
     bank = json.loads((firmware.parent / "priv/static/math/catalog.json").read_text())
-    card_ids = {item["id"] for item in bank if "renderer" in item}
+    if flash:
+        sys.path.insert(0, str(firmware / "scripts"))
+        from flash_pack import pack
+        blob, keys, _ = pack(firmware.parent / "priv/static")
+        assert blob == (build / "movies.bin").read_bytes()
+        bank = [item for item in bank if item["key"] in keys]
+        card_ids = set()
+        os.environ["RENDER_NO_CARD"] = "1"
+    else:
+        bank = [item for item in bank if item["group"] != "Shoot"]
+        card_ids = {item["id"] for item in bank if "renderer" in item}
     for item in bank:
         if item["id"] in card_ids:
             file = item["key"] + ".gif"
             (card / file).symlink_to(firmware.parent / "priv/static/math" / file)
-    original = list(zip([2,3,4,5,6,18,19,22], names))
+    original = [(4, "dr-beef.gif")] if flash else list(zip([2,3,4,5,6,18,19,22], names))
     math = [(item["id"], "math/" + item["key"] + ".gif") for item in bank]
     for id, filename in original + math:
         duration = 24000 if id == 2 else 10000
@@ -72,6 +84,17 @@ with tempfile.TemporaryDirectory() as directory:
                     assert backup[i*size:(i+1)*size] == frames[index], (filename, ms, fault)
                 del os.environ[fault]
         print(f"{filename}: {len(frames)} frames, {elapsed} ms, all pixels matched")
+
+    if flash:
+        stack = [4, *[item["id"] for item in bank[-9:]]]
+        composite = Image.new("RGB", (128,96))
+        for widget in stack:
+            with Image.open(firmware.parent / "priv/static" / dict(original + math)[widget]) as source:
+                art = source.convert("RGBA")
+                composite.paste(art, ((128-source.width)//2,0), art)
+        assert draw(",".join(map(str,stack)),[0,0]) == 2*composite.tobytes()
+        print("Flash-only mix and scratch reuse matched")
+        sys.exit()
 
     # More than six full-width films force scratch reuse. Check mixed widths too.
     for stack in [[3,32,66,40,45,97,53,108,42],[32,41,38,70,36,55,82,100,111]]:

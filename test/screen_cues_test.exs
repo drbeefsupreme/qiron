@@ -50,6 +50,10 @@ defmodule Qiron.ScreenCuesTest do
 
     assert elapsed < before_restart
     assert Market.call(:panel, pid).splice_generation != generation
+    assert :ok = Market.call(:splice_suspended, pid)
+    assert %{splice_seconds: 0, splice_elapsed_ms: 0} = Market.call(:stage, pid)
+    assert :ok = Market.call(:splice_rearmed, pid)
+    assert %{splice_seconds: 60} = Market.call(:stage, pid)
     assert :ok = Market.call({:splice_seconds, 0}, pid)
     assert %{splice_seconds: 0, splice_elapsed_ms: 0} = Market.call(:panel, pid)
   end

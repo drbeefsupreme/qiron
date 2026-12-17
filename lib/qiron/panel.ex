@@ -3,6 +3,7 @@ defmodule Qiron.Panel do
   alias Qiron.{Display, Market}
   @modes %{"gif" => 0, "blood" => 1, "intro" => 2, "crow" => 3, "beef" => 4}
   defstruct port: nil,
+            flash_ids: nil,
             job: nil,
             prepared: nil,
             restore: :needed,
@@ -36,6 +37,7 @@ defmodule Qiron.Panel do
      Map.merge(draft, %{
        status: if(s.port, do: "connected", else: "disconnected"),
        actions: Display.actions(),
+       flash_ids: s.flash_ids,
        ready: readiness == "ready",
        readiness: readiness,
        error: error
@@ -86,6 +88,10 @@ defmodule Qiron.Panel do
     type = if kind == "crack", do: 1, else: 2
     live_command(s, {46, <<type, seed::little-32>>}, {:screen_cue, kind, seed})
   end
+
+  def handle_call({:command, {:splice_seconds, seconds}}, _, %{flash_ids: ids} = s)
+      when is_list(ids) and seconds != 0,
+      do: {:reply, :rejected, s}
 
   def handle_call({:command, {:splice_seconds, seconds} = cmd}, _, s)
       when seconds in [0, 5, 60] do
@@ -232,8 +238,14 @@ defmodule Qiron.Panel do
   defp failure(s, key, :rejected, frame) do
     error =
       case frame do
-        {41, <<39, path::binary>>} -> "Could not open " <> path <> " on the panel SD card."
-        _ -> "Panel rejected scene. Check the SD card and firmware version."
+        _ when is_list(s.flash_ids) ->
+          "Layer unavailable in flash. Choose a loaded shot or change packs."
+
+        {41, <<39, path::binary>>} ->
+          "Could not open " <> path <> " on the panel SD card."
+
+        _ ->
+          "Panel rejected scene. Check the SD card and firmware version."
       end
 
     restore = if match?({:restore, _}, key), do: :failed, else: s.restore
@@ -368,11 +380,11 @@ defmodule Qiron.Panel do
   end
 
   defp restore_splice(s) do
-    seconds = market(:splice_seconds)
+    seconds = if s.flash_ids, do: 0, else: market(:splice_seconds)
 
     with {:ok, s} <- transmit(s, {47, <<0>>}),
          {:ok, s} <- if(seconds == 0, do: {:ok, s}, else: transmit(s, {47, <<seconds>>})) do
-      :ok = market(:splice_rearmed)
+      :ok = market(if(s.flash_ids, do: :splice_suspended, else: :splice_rearmed))
       s
     else
       {_, s} -> disconnect(s)
@@ -395,12 +407,32 @@ defmodule Qiron.Panel do
           Port.open({:spawn_executable, python}, [:binary, :exit_status, args: [bridge, device]])
 
         receive do
-          {^port, {:data, "R"}} -> restore_splice(%{s | port: port})
+          {^port, {:data, "R"}} -> inventory(%{s | port: port})
           {^port, {:exit_status, _}} -> s
         after
           1000 -> disconnect(%{s | port: port})
         end
     end
+  end
+
+  # A normal panel rejects the optional inventory request with a two-byte NAK.
+  # The flash player returns a bitmap of the actual films in its current build.
+  defp inventory(%{port: port} = s) do
+    Port.command(port, <<254, 54, 0, 0>>)
+
+    case ack(port, <<>>, System.monotonic_time(:millisecond) + 1500) do
+      {:inventory, mask} ->
+        ids = for id <- 0..127, Bitwise.band(mask, Bitwise.bsl(1, id)) != 0, do: id
+        restore_splice(%{s | flash_ids: ids})
+
+      status when status in [:ok, :rejected] ->
+        restore_splice(s)
+
+      :offline ->
+        disconnect(s)
+    end
+  rescue
+    ArgumentError -> disconnect(s)
   end
 
   defp transmit(s, {41, :callin_banner}), do: transmit(s, field({50, Display.callin_banner!()}))
@@ -411,7 +443,7 @@ defmodule Qiron.Panel do
     case ack(port, <<>>, System.monotonic_time(:millisecond) + 1500) do
       :ok -> {:ok, s}
       :rejected -> {:rejected, s}
-      :offline -> {:offline, disconnect(s)}
+      _ -> {:offline, disconnect(s)}
     end
   rescue
     ArgumentError -> {:offline, disconnect(s)}
@@ -420,7 +452,9 @@ defmodule Qiron.Panel do
   defp ack(_, <<254, 0>>, _), do: :ok
   defp ack(_, <<254, 1>>, _), do: :rejected
 
-  defp ack(port, prefix, until) when prefix in [<<>>, <<254>>] do
+  defp ack(_, <<254, 2, mask::little-128>>, _), do: {:inventory, mask}
+
+  defp ack(port, prefix, until) when byte_size(prefix) < 18 do
     receive do
       {^port, {:data, bytes}} -> ack(port, prefix <> bytes, until)
       {^port, {:exit_status, _}} -> :offline

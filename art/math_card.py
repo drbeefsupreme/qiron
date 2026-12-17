@@ -11,7 +11,7 @@ def export(root, only=()):
     folder = root / "gifs/math"
     folder.mkdir(exist_ok=True, parents=True)
     for item in BANK:
-        if item["group"] == "Overlays" or only and item["key"] not in only:
+        if item["group"] in ("Overlays", "Shoot") or only and item["key"] not in only:
             continue
         key = item["key"]
         name = key + ".gif"

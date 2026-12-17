@@ -79,5 +79,20 @@
   {"id":109,"key":"force","name":"Smooth force","group":"Overlays"},
   {"id":110,"key":"halo","name":"Halo","group":"Overlays"},
   {"id":111,"key":"frame","name":"Viewfinder","group":"Overlays"},
-  {"id":112,"key":"burst","name":"Sunburst","group":"Overlays"}
+  {"id":112,"key":"burst","name":"Sunburst","group":"Overlays"},
+  {"id":113,"key":"email","name":"September 2025","group":"Shoot","note":"Redacted addresses. One lit problem out of seven. Both names stay covered.","poster":47},
+  {"id":114,"key":"p587","name":"Erdős #587","group":"Shoot","note":"A still number for the photo. Keep the name out of the first reveal.","poster":0},
+  {"id":115,"key":"open","name":"Open","group":"Shoot","note":"Hold the word long enough to read. The cursor is part of the loop.","poster":35},
+  {"id":116,"key":"numbers","name":"Two problem numbers","group":"Shoot","note":"December was #333. January was #728. Both numbers stay visible.","poster":0},
+  {"id":117,"key":"estimate","name":"Across all attempts","group":"Shoot","note":"Six definite lights, two uncertain. The estimate combines different attempts.","poster":88},
+  {"id":118,"key":"line","name":"Moving the line","group":"Shoot","note":"Start the loop as your hand moves right. The line bends at the right edge. Aim for the midpoint, four seconds in.","poster":106},
+  {"id":119,"key":"ninety","name":"Erdős #90","group":"Shoot","note":"An eighty-year question. A $500 bounty. Hold this one for the fingertip shot.","poster":0},
+  {"id":120,"key":"shades","name":"Medal glasses","group":"Shoot","note":"Two gold medals meet and catch a mirrored reflection. Restart to sync the slide.","poster":107},
+  {"id":121,"key":"signs","name":"668 × 668","group":"Shoot","note":"Zoom out from individual signs in the order-668 Hadamard matrix. The small squares repeat the same matrix.","poster":57},
+  {"id":122,"key":"month","name":"A month from now","group":"Shoot","note":"The date advances 27 days from August 12 to September 8.","poster":118},
+  {"id":123,"key":"panic","name":"113 A’s","group":"Shoot","note":"Count nine rows of twelve and a final five. No sound needed.","poster":122},
+  {"id":124,"key":"price36","name":"Ten questions","group":"Shoot","note":"Hold $36.00, then watch the cursor take the dollar sign’s place.","poster":112},
+  {"id":125,"key":"friday","name":"November 20","group":"Shoot","note":"One clean cut. Use the take button when the date changes.","poster":0},
+  {"id":126,"key":"years","name":"Three dates","group":"Shoot","note":"A still for the last take. Leave the effects at zero.","poster":0},
+  {"id":127,"key":"faces","name":"The hiring committee","group":"Shoot","note":"Twenty faces, faster each time. Let the last one give way to a chip, a fan and a row of servers.","poster":46}
 ]

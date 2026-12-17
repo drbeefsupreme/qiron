@@ -1,0 +1,25 @@
+{
+  "scenes": [
+    ["00:00", "Opening", ["critical", "riemann", "email", "title", "knot"]],
+    ["01:42", "Adelaide", ["erdos", "p587"]],
+    ["03:08", "The archive", ["open", "numbers", "factorial"]],
+    ["04:37", "First Proof", ["sealed", "estimate"]],
+    ["06:12", "Unit distances", ["line", "ninety", "rhombus"]],
+    ["07:36", "Philadelphia", ["medals", "shades"]],
+    ["09:02", "Two discoveries", ["collision", "signs"]],
+    ["10:27", "The race", ["month", "forced"]],
+    ["11:43", "Alarm", ["panic"]],
+    ["12:54", "Round two", ["nine", "seven", "price36"]],
+    ["14:11", "November", ["friday", "comments", "unforced"]],
+    ["15:27", "Hiring", ["faces", "silicon"]],
+    ["16:52", "The letter", ["years", "black"]]
+  ],
+  "packs": {
+    "v4": ["lasagna"],
+    "topology": ["lasagna", "tori", "sphere", "knot", "atlas", "mordell", "effective", "collision"],
+    "analysis": ["bound", "strip", "critical", "forced", "unforced", "operator"],
+    "algebra": ["sofic", "wrong", "groups", "eth", "valiant", "omega", "tensor"],
+    "numbers": ["factorial", "mordell", "primitive", "effective", "abc", "sum", "appendix"],
+    "geometry": ["appendix", "collision", "medals", "packing", "atlas", "sign", "sphere", "rhombus"]
+  }
+}

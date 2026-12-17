@@ -1,0 +1,33 @@
+#!/bin/bash
+# Installed next to start-mathpocalypse in the Raspberry Pi kit.
+set -eu
+cd -- "$(dirname -- "$0")"
+case ${1:-help} in
+  help|-h|--help)
+    cat <<'GUIDE'
+./flash-show list                       list available shots
+./flash-show check v4                   check size without writing
+./flash-show v4                         program the recording set
+./flash-show topology                   program another named set
+./flash-show v4 --swap medals tori      trade one shot for another
+./flash-show custom shades faces tori   program a hand-picked set
+./flash-show too-late                   restore the earlier Too Late Show image
+Stop the controller first. Each write replaces the Teensy firmware.
+GUIDE
+    ;;
+  check)
+    shift
+    for arg in "$@"; do
+      case "$arg" in --flash|--output) echo "Check only measures the set." >&2; exit 2 ;; esac
+    done
+    exec python3 hardware/flash_pack.py "$@"
+    ;;
+  list) exec python3 hardware/flash_pack.py list ;;
+  too-late)
+    test "$#" -eq 1
+    (cd hardware && sha256sum -c qyron-pre-math-teensy41.hex.sha256)
+    echo "Restoring the Too Late Show image. Tap Program once when the loader waits."
+    exec hardware/loader/teensy_loader_cli --mcu=TEENSY41 -w -v hardware/qyron-pre-math-teensy41.hex
+    ;;
+  *) exec python3 hardware/flash_pack.py --flash "$@" ;;
+esac

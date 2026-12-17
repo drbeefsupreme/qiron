@@ -2,7 +2,9 @@
 
 #include <stdint.h>
 #include "screen_cues.h"
+#ifndef QIRON_FLASH_ONLY
 #include "splice_assets.h"
+#endif
 
 class CuePlayback {
     uint32_t burstStart = 0, seed = 0, lastSplice = 0;
@@ -34,6 +36,7 @@ public:
     template<class Pixel>
     void render(Pixel* pixels, uint32_t now) {
         if (burst && now - burstStart >= 10000) burst = 0;
+#ifndef QIRON_FLASH_ONLY
         bool restore = showingPhoto;
         showingPhoto = false;
         if (due(now)) {
@@ -53,6 +56,7 @@ public:
                 return;
             }
         }
+#endif
         if (burst) screen_cues::draw(pixels, burst, now - burstStart, seed);
     }
 };

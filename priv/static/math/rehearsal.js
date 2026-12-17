@@ -2,8 +2,8 @@
 
 // The offline copy never contacts the operator API. It shares its program
 // picture with another tab through same-origin browser storage.
-window.QyronRehearsal = function (bank) {
-  const key = "qyron.math.rehearsal.1";
+window.QyronRehearsal = function (bank, shoot) {
+  const key = shoot ? "qyron.math.rehearsal.v4" : "qyron.math.rehearsal.1";
   const template = (id) => {
     const sd = id.startsWith("math-sd-");
     const item = bank.find((i) => i.key === id.replace(/^math-(sd-)?/, ""));
@@ -22,7 +22,13 @@ window.QyronRehearsal = function (bank) {
         : { preset: "gifT", file: "", playing: true },
     };
   };
-  let fallback = { revision: 1, draft: "math-knot", saved: {}, live: template("math-title"), dirty: true };
+  let fallback = {
+    revision: 1,
+    draft: shoot ? "math-critical" : "math-knot",
+    saved: {},
+    live: template("math-title"),
+    dirty: true,
+  };
   const load = () => {
     try {
       return JSON.parse(localStorage.getItem(key)) || structuredClone(fallback);
@@ -65,7 +71,7 @@ window.QyronRehearsal = function (bank) {
         live_hue: s.live.hue,
         presets: Object.values(s.saved)
           .filter((item) => item.preset_id.startsWith("stack-"))
-          .map((item) => ({ id: item.preset_id, name: item.preset_name })),
+          .map((item) => ({ id: item.preset_id, name: item.preset_name, widgets: item.widgets })),
       };
     }
     if (cmd.screen_cue) {

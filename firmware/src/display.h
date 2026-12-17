@@ -5,7 +5,12 @@
 namespace display {
 enum class Mode : uint8_t { gif, blood, intro, crow, beef };
 constexpr uint8_t stackLimit = 23;
+#ifdef QIRON_FLASH_ONLY
+constexpr uint8_t widgetCount = 128;
+bool hasFilm(uint8_t id);
+#else
 constexpr uint8_t widgetCount = 113;
+#endif
 struct Stack {
     uint8_t count, ids[stackLimit], melt, hue;
     bool contains(uint8_t id) const {

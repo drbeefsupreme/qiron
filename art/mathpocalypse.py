@@ -10,6 +10,7 @@ from pathlib import Path
 from random import Random
 
 import numpy as np
+import shoot
 import skein
 from PIL import GifImagePlugin, Image, ImageDraw, ImageFont
 
@@ -620,7 +621,18 @@ def build(only):
         key = item["key"]
         if item["group"] == "Portraits" or only and key not in only:
             continue
-        if "renderer" in item:
+        if key == "faces":
+            # By year of birth. Duration drops from 960 ms to 120 ms per portrait.
+            order = """fermat newton euler germain gauss dirichlet lovelace riemann
+                       cantor poincare hilbert einstein noether ramanujan turing erdos
+                       grothendieck wiles faltings mirzakhani""".split()
+            shots = [(OUT / (k + ".gif"), round(3 + 21 * 0.8**i)) for i, k in enumerate(order)]
+            frames = [shoot.faces(Panel(), shots, i) for i in range(sum(n for _, n in shots) + 27)]
+            delay = 40
+        elif item["group"] == "Shoot":
+            frames = [shoot.prop(Panel(), key, i / 160) for i in range(160)]
+            delay = 40
+        elif "renderer" in item:
             frames, delay = motion_frames(item), 40
         else:
             n, delay = timing(key)

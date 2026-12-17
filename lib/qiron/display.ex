@@ -6,7 +6,7 @@ defmodule Qiron.Display do
   @stack_limit 23
   @gif_widgets ~w(sd line1 line2 line3 line4 line5 lineF)
   @booth Qiron.Scenes.builtins()
-  @builtins @booth ++ Qiron.Mathpocalypse.scenes()
+  @builtins @booth ++ Qiron.Mathpocalypse.scenes() ++ Qiron.Mathpocalypse.shoot_scenes()
   @builtin_ids Enum.map(@builtins, &elem(&1, 0))
   @defaults Map.new(@builtins, fn {id, _, scene} -> {id, scene} end)
 
@@ -213,7 +213,7 @@ defmodule Qiron.Display do
 
     Enum.map(@booth, fn {id, name, _} -> %{id: id, name: name} end) ++
       current ++
-      Enum.map(custom, fn {id, p} -> %{id: id, name: p.name} end)
+      Enum.map(custom, fn {id, p} -> %{id: id, name: p.name, widgets: p.scene.widgets} end)
   end
 
   def cue(d, name) do

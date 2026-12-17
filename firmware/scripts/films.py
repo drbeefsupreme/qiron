@@ -1,36 +1,12 @@
 from pathlib import Path
 import struct
 import json
+import sys
 
 Import("env")
 
-
-def frames(data):
-    width, height, flags = struct.unpack_from("<HHB", data, 6)
-    pos = 13 + (3 << ((flags & 7) + 1) if flags & 128 else 0)
-    header = data[:pos]
-    control = b""
-    while data[pos] != 0x3b:
-        start = pos
-        kind = data[pos]
-        if kind == 0x21:
-            pos += 2
-        elif kind == 0x2c:
-            x, y, w, h, flags = struct.unpack_from("<4HB", data, pos + 1)
-            if (x, y, w, h) != (0, 0, width, height):
-                raise ValueError("Film must contain independent full-canvas frames")
-            pos += 11 + (3 << ((flags & 7) + 1) if flags & 128 else 0)
-        else:
-            raise ValueError("Unknown GIF block")
-        while data[pos]:
-            pos += 1 + data[pos]
-        pos += 1
-        if kind == 0x2c:
-            delay = struct.unpack_from("<H", control, 4)[0] * 10
-            yield header, control + data[start:pos], start - len(control), delay
-            control = b""
-        elif data[start+1] == 0xf9:
-            control = data[start:pos]
+sys.path.insert(0, env.subst("$PROJECT_DIR") + "/scripts")
+from flash_pack import frames
 
 
 def checksum(data):
@@ -51,6 +27,7 @@ films = [(2, "intro", "telethon.gif", 128), (3, "crow", "dr-crow.gif", 96),
          (19, "daniel", "daniel.gif", 96),
          (22, "buffett", "warren-buffett.gif", 96)]
 bank = json.loads((assets / "math/catalog.json").read_text(encoding="utf8"))
+bank = [i for i in bank if i["group"] != "Shoot"]
 if sorted(item["id"] for item in bank) != list(range(32, 32 + len(bank))):
     raise ValueError("Math film IDs must fill the range starting at 32")
 lines.append(f"static_assert(display::widgetCount == {32 + len(bank)}, \"Update the widget range\");")

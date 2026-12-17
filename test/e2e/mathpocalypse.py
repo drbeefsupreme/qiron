@@ -1,6 +1,8 @@
 """Rehearse consecutive takes with the real controller, a fake serial port and Chromium."""
 
 import os
+import sys
+from pathlib import Path
 
 from PIL import Image, ImageSequence
 from playwright.sync_api import expect, sync_playwright
@@ -133,6 +135,52 @@ def rehearse(browser, url, password, panel):
     expect(el("stars")).to_have_class("active")
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.body.scrollWidth") == 390
+    page.set_viewport_size({"width": 1440, "height": 900})
+    repo = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(repo / "firmware/scripts"))
+    from flash_pack import catalog, select
+
+    items, plan = catalog(repo / "priv/static")
+    def swap(pack):
+        panel.detach()
+        start = len(panel.frames)
+        panel.flash_ids = [4] + [items[k]["id"] for k in select(items, plan, pack)]
+        panel.attach()
+        panel.expect(54, b"", start)
+        expect(el("connection")).to_have_text("Flash connected", timeout=10000)
+        assert page.request.get(url + "/api/panel").json()["flash_ids"] == panel.flash_ids
+
+    swap("v4")
+    expect(el("edition")).to_be_disabled()
+    expect(el("splices")).to_be_hidden()
+    cues = [k for _, _, keys in plan["scenes"] for k in keys]
+    expect(el("count")).to_have_text(str(len(cues)))
+    assert page.locator("#list .item").evaluate_all("els => els.map(e => e.dataset.key)") == cues
+    scene("shades")
+    panel.expect(41, bytes([44, 0, 0, 120]))
+    wait_ready()
+    el("take").click()
+    expect(el("airTitle")).to_have_text("Medal glasses")
+    wait_ready()
+    el("take").click()
+    el("add").click()
+    page.get_by_role("button", name="Booth", exact=True).click()
+    expect(el("choices")).to_contain_text("Dr. Beef Supreme")
+    expect(el("choices")).not_to_contain_text("Dr. Crow")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="All", exact=True).click()
+    expect(page.locator('[data-key="tori"]')).to_have_count(0)
+    expect(page.locator('[data-key="lasagna"]')).to_have_count(1)
+    # The live scene is absent on the new board. Restoring it should fail
+    # without blocking a fresh take or erasing the saved scene.
+    swap("topology")
+    expect(el("receipt")).to_contain_text("unavailable in flash")
+    expect(page.locator('[data-key="shades"]')).to_have_count(0)
+    scene("tori")
+    wait_ready()
+    el("take").click()
+    expect(el("airTitle")).to_have_text("Parallel tori")
+    wait_ready()
     assert not errors, errors
 
 

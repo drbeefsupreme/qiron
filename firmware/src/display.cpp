@@ -26,7 +26,11 @@ SMARTMATRIX_ALLOCATE_SCROLLING_LAYER(line5, Width, Height, 24, SM_SCROLLING_OPTI
 SMARTMATRIX_ALLOCATE_SCROLLING_LAYER(feature, Width, Height, 24, SM_SCROLLING_OPTIONS_NONE);
 
 SMARTMATRIX_ALLOCATE_SCROLLING_LAYER(demo, Width, Height, 24, SM_SCROLLING_OPTIONS_SHORT_TEXT);
+#ifdef QIRON_FLASH_ONLY
+constexpr char demoTitle[] = "IT'S THE MATHPOCALYPSE";
+#else
 constexpr char demoTitle[] = "THE TOO LATE SHOW WITH DR. BEELZEBUB CROW";
+#endif
 bool demoVisible;
 
 decltype(line1)* const lines[] = {&line1, &line2, &line3, &line4, &line5, &feature};
@@ -280,6 +284,10 @@ void drawPixels(uint32_t elapsed) {
 
 namespace display {
 
+#ifdef QIRON_FLASH_ONLY
+bool hasFilm(uint8_t id) { return filmSlot(id) >= 0; }
+#endif
+
 void begin() {
     filmPlayer.setReader(readLayer);
     filmCaches.begin();
@@ -316,8 +324,12 @@ void begin() {
     background.enableColorCorrection(true);
     first.decoder.begin(GIF_PALETTE_RGB888);
     second.decoder.begin(GIF_PALETTE_RGB888);
+#ifdef QIRON_FLASH_ONLY
+    setMode(Mode::beef);
+#else
     sdReady = SD.begin(BUILTIN_SDCARD);
     if (!sdReady) text(0, "No SD card", -1);
+#endif
 }
 
 void text(uint8_t layer, const char* value, int32_t repeats) {
@@ -467,7 +479,9 @@ bool decodeFirstFrame() {
 bool prepareFile(const char* path) {
     if (!strcmp(preparedFile, path)) return true;
     cancelFile();
+#ifndef QIRON_FLASH_ONLY
     if (!sdReady) sdReady = SD.begin(BUILTIN_SDCARD);
+#endif
     if (!sdReady) return false;
     spare->file = SD.open(path);
     if (!decodeFirstFrame()) return false;
@@ -478,7 +492,9 @@ bool prepareFile(const char* path) {
 void preparePreset(uint8_t choice) {
     cancelFile();
     if (includes(0) && preset == choice && !*exactFile && playing && decoding) return;
+#ifndef QIRON_FLASH_ONLY
     if (!sdReady) sdReady = SD.begin(BUILTIN_SDCARD);
+#endif
     if (!sdReady) return;
     preparedDirectory = SD.open(directories[choice]);
     if (preparedDirectory) {
@@ -614,7 +630,9 @@ void effect(uint8_t method) {
                 *exactFile = 0;
                 directory.close();
                 preset = method - 25;
+#ifndef QIRON_FLASH_ONLY
                 if (!sdReady) sdReady = SD.begin(BUILTIN_SDCARD);
+#endif
                 playing = cycling = true;
             }
     }

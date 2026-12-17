@@ -21,6 +21,7 @@ class Panel:
         self.device = device
         self.thread = None
         self.frames = []
+        self.flash_ids = None
         self.reject_methods = set()
         self.changed = threading.Condition()
         self.stopped = threading.Event()
@@ -60,7 +61,15 @@ class Panel:
                 os.write(self.fd, b"\xfe")
                 time.sleep(0.002)
                 rejected = method in self.reject_methods or (method == 41 and payload == b"\x27/gifs/joker/missing.gif")
-                os.write(self.fd, bytes([int(rejected)]))
+                if method == 54 and self.flash_ids is not None:
+                    bits = sum(1 << i for i in self.flash_ids)
+                    os.write(self.fd, b"\x02" + bits.to_bytes(16, "little")[:4])
+                    time.sleep(0.004)
+                    os.write(self.fd, bits.to_bytes(16, "little")[4:])
+                else:
+                    if self.flash_ids is not None and method == 41 and payload[:1] == bytes([44]):
+                        rejected = any(i >= 32 and i not in self.flash_ids for i in payload[3:])
+                    os.write(self.fd, bytes([int(rejected or method == 54)]))
                 with self.changed:
                     self.frames.append((method, payload))
                     self.changed.notify_all()

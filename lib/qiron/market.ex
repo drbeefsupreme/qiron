@@ -165,11 +165,16 @@ defmodule Qiron.Market do
 
   def handle_call(:splice_seconds, _, {s, _, _} = state), do: {:reply, s.splice_seconds, state}
 
+  # Mirror the connected board's photo capability without editing the saved show.
+  def handle_call(:splice_suspended, _, {s, writer, fx}),
+    do: {:reply, :ok, {s, writer, Map.put(fx, :splice_suspended, true)}}
+
   def handle_call(:splice_rearmed, _, {s, writer, fx}),
-    do: {:reply, :ok, {s, writer, arm_splice(fx)}}
+    do: {:reply, :ok, {s, writer, arm_splice(Map.delete(fx, :splice_suspended))}}
 
   def handle_call(command, _, {s, _, fx} = state) when command in [:stage, :panel, :live_panel] do
     {_, scene} = apply_command(command, s)
+    seconds = if fx[:splice_suspended], do: 0, else: s.splice_seconds
     now = now_ms()
 
     cue =
@@ -183,9 +188,9 @@ defmodule Qiron.Market do
        screen_cue: cue,
        restart_at: fx[:restart_at],
        restart_elapsed_ms: if(fx[:restart_at], do: now - fx.restart_at, else: 0),
-       splice_seconds: s.splice_seconds,
+       splice_seconds: seconds,
        splice_generation: fx.splice_generation,
-       splice_elapsed_ms: if(s.splice_seconds == 0, do: 0, else: now - fx.splice_at)
+       splice_elapsed_ms: if(seconds == 0, do: 0, else: now - fx.splice_at)
      }), state}
   end
 

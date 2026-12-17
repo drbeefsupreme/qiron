@@ -4,6 +4,8 @@ The Too Late Show audience calls the price of Dr. Crow’s unborn child’s bloo
 
 ## Mathpocalypse cutaways
 
+For a shoot without a Teensy SD card, use the [flash kit and swap instructions](MATHPOCALYPSE.md#record-without-an-sd-card). The dedicated `mathflash` firmware carries the v4 shots and Dr. Beef. The default firmware keeps the Too Late Show library.
+
 Open [the cutaway gallery](http://chyron.local:4000/mathpocalypse?cuts) to audition 26 animated examples and inspect the math frame by frame. [The Mathpocalypse booth](http://chyron.local:4000/mathpocalypse) has all 74 shots in the 128 × 96 scene designer. The [shoot guide](MATHPOCALYPSE.md) covers playback on the existing firmware, editable layers, GIF export and repeat takes. Use `/mathpocalypse?rehearse` to work locally in the browser.
 
 ## Run a rehearsal

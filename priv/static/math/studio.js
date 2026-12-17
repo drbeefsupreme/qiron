@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const query = new URLSearchParams(location.search);
   const rehearsal = query.has("rehearse") || document.body.hasAttribute("data-rehearsal");
+  const shoot = query.has("shoot") || document.body.hasAttribute("data-shoot");
   const output = query.has("output");
   const glyphs = {
     download: "M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5",
@@ -152,6 +153,38 @@
     failureTimer;
   const items = new Map();
 
+  const script = new Map();
+  let v4, loaded, inventory;
+
+  function onBoard(id) {
+    if (id.startsWith("math-")) {
+      const art = items.get(artKey(id));
+      return loaded ? loaded.has(art?.id) && base(id) === "math-" : art?.group !== "Shoot";
+    }
+    return !loaded || !["sd", "crow", "daniel", "santa", "intro", "peter", "buffett", "snake"].includes(id);
+  }
+
+  function useInventory(draft) {
+    const ids = draft.flash_ids || (shoot && (rehearsal || draft.status !== "connected") ? v4 : null);
+    const signature = JSON.stringify(ids);
+    if (signature === inventory) return;
+    inventory = signature;
+    loaded = ids && new Set(ids);
+    const hasScript = loaded && bank.some((i) => i.group === "Shoot" && loaded.has(i.id));
+    const complete = hasScript && [...script.values()].every((i) => loaded.has(i.id));
+    const tabs = $("categories").children;
+    tabs[1].textContent = hasScript ? "V4" : "Timeline";
+    tabs[1].title = hasScript ? "Shooting order" : "All timeline shots";
+    category = complete ? "V4" : "All";
+    for (const b of tabs) pressed(b, b.textContent === category);
+    $("edition").disabled = !!loaded;
+    $("edition").options[0].textContent = loaded ? "Flash" : "Layered";
+    if (loaded) $("edition").value = "math-";
+    $("splices").hidden = !!loaded;
+    $("search").value = "";
+    lastList = null;
+  }
+
   function thumb(keys) {
     const box = make("div", "thumb");
     for (const key of keys) {
@@ -169,14 +202,22 @@
 
   function showBank() {
     const term = $("search").value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const saved = model.presets.filter((i) => custom(i.id));
+    const saved = model.presets.filter((i) => custom(i.id) && (!i.widgets || i.widgets.every(onBoard)));
     const signature = JSON.stringify([term, category, saved]);
     if (signature !== lastList) {
       lastList = signature;
-      scenes = [...bank, ...saved.map((i) => ({ ...i, group: "Saved scenes" }))].filter(
+      const source =
+        category === "V4"
+          ? [...script.values()]
+          : [...bank, ...saved.map((i) => ({ ...i, group: "Saved scenes" }))];
+      scenes = source.filter(
         (i) =>
           i.group !== "Overlays" &&
-          (category === "All" || category === i.group) &&
+          (!i.key || (i.layers || [i.key]).every((k) => onBoard("math-" + k))) &&
+          (category === "V4" ||
+            category === "All" ||
+            category === i.group ||
+            (category === "Gags" && i.group === "Shoot")) &&
           match([i.name, i.month, i.time, i.note, i.key].join(" "), term),
       );
       $("count").textContent = scenes.length;
@@ -202,9 +243,9 @@
             "small",
             "",
             item.key
-              ? item.group === "Timeline"
+              ? item.time && (category === "V4" || item.group === "Timeline")
                 ? item.time + "  ·  " + item.month
-                : item.group === "Gags"
+                : ["Gags", "Shoot"].includes(item.group)
                   ? "GAG"
                   : "PORTRAIT"
               : "SAVED",
@@ -329,6 +370,8 @@
     const list = $("choices");
     list.replaceChildren();
     for (const layer of all) {
+      if (!onBoard(layer.id)) continue;
+      if (layer.group === "Shoot") layer.group = "Gags";
       if (term ? !match(layer.name + " " + layer.id, term) : layer.group !== group) continue;
       const choice = make("button", "choice");
       choice.append(thumb([artKey(layer.id)]), make("span", "", layer.name));
@@ -444,9 +487,10 @@
     return { ...model, screen_cue: null, splice_seconds: 0, restart_at: null };
   }
   function show() {
-    const item = items.get(artKey(activeId));
+    const key = artKey(activeId);
+    const item = (loaded && script.get(key)) || items.get(key);
     const name = item?.name || model.preset_name;
-    if (!custom(activeId)) $("edition").value = base(activeId);
+    if (!loaded && !custom(activeId)) $("edition").value = base(activeId);
     $("source")
       .querySelector("svg")
       .replaceWith(svg($("edition").value === "math-" ? "layers" : "sd"));
@@ -456,14 +500,18 @@
     $("airTitle").textContent = live.preset_name;
     $("airTitle").title = live.preset_name;
     $("recall").disabled =
-      live.preset_id === model.preset_id || !(custom(live.preset_id) || live.preset_id.startsWith("math-"));
+      live.preset_id === model.preset_id ||
+      !live.widgets.every(onBoard) ||
+      !(custom(live.preset_id) || live.preset_id.startsWith("math-"));
     $("reset").disabled = virtual || !item;
     $("save").disabled = virtual;
     $("layers").inert = virtual;
     $("connection").textContent = rehearsal
       ? "Rehearsal"
       : model.status === "connected"
-        ? "Panel connected"
+        ? loaded
+          ? "Flash connected"
+          : "Panel connected"
         : "Panel offline";
     $("status").className = !rehearsal && model.status === "connected" ? "connected" : "";
     $("interval").value = model.splice_seconds || 0;
@@ -530,11 +578,20 @@
     available = true;
     live = stage;
     model = draft;
+    useInventory(draft);
     virtual = !draft.preset_id.startsWith("math-") && !custom(draft.preset_id);
     // Looking at this page should never silently change a draft in the other booth.
-    activeId = virtual ? "math-knot" : draft.preset_id;
-    if (virtual)
-      model = { ...draft, widgets: bank[0].layers.map((k) => "math-" + k), hue: 0, melt: 0, brightness: 255 };
+    activeId = virtual ? (category === "V4" ? "math-critical" : "math-knot") : draft.preset_id;
+    if (virtual) {
+      const item = items.get(artKey(activeId));
+      model = {
+        ...draft,
+        widgets: (item.layers || [item.key]).map((k) => "math-" + k),
+        hue: 0,
+        melt: 0,
+        brightness: 255,
+      };
+    }
     show();
   }
   async function send(...commands) {
@@ -605,7 +662,7 @@
           dialog.close();
       };
     $("booth").hidden = rehearsal;
-    if (rehearsal) $("output").href = "?rehearse&output";
+    if (rehearsal) $("output").href = "?rehearse&output" + (shoot ? "&shoot" : "");
     $("search").oninput = showBank;
     $("search").onkeydown = (e) => {
       if (e.key === "Enter") {
@@ -706,7 +763,16 @@
   async function init() {
     bank = await (await fetch("math/catalog.json")).json();
     bank.forEach((i) => items.set(i.key, i));
-    request = rehearsal ? window.QyronRehearsal(bank) : api;
+    const plan = await (await fetch("math/shoot.json")).json();
+    for (const [time, name, keys] of plan.scenes)
+      for (const k of keys) script.set(k, { ...items.get(k), time, month: name });
+    const keys = new Set([...script.keys(), ...plan.packs.v4, "black", "knot"]);
+    for (const k of keys) for (const layer of items.get(k).layers || []) keys.add(layer);
+    v4 = [
+      4,
+      ...bank.filter((i) => keys.has(i.key) || ["Portraits", "Overlays"].includes(i.group)).map((i) => i.id),
+    ];
+    request = rehearsal ? window.QyronRehearsal(bank, shoot) : api;
     air = window.QyronCanvas($("live"));
     if (output) {
       const picture = $("live");

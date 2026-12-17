@@ -1,5 +1,59 @@
 # It’s the Mathpocalypse · QYRON shoot guide
 
+## Record without an SD card
+
+The **mathflash** image is for a Teensy 4.1 driving the 128 × 96 SmartLED Shield V5. Its v4 set holds 52 shots, including all 20 portrait stills, plus the seven overlays and Dr. Beef Supreme. The other Too Late Show GIFs and the two photo splices stay on the Pi and in the repository. No SD reader, card or build tools are needed for this edition.
+
+On a Raspberry Pi 4 with 64-bit Bullseye, extract the flash kit into its own directory. Stop the running controller first. Leave the Teensy connected by USB. The next command **replaces the Teensy firmware**. Tap the board’s Program button once when the loader says it is waiting. Keep power connected through programming and reboot.
+
+```sh
+./flash-show v4 && ./start-mathpocalypse
+```
+
+Set a booth password when prompted. Open [the scene designer](http://chyron.local:4000/mathpocalypse?shoot) as `beef`. Wait for **Flash connected**. If the panel is offline, the preview still works. On a fresh draft, load the opening or select another scene, then press **Alt+Enter** to send it. **R** restarts a live loop for the next take. Subsequent sessions only need `./start-mathpocalypse`. The default show file is `~/.local/share/qiron/mathpocalypse.etf`. The launcher honours a custom `SHOW_FILE`.
+
+**V4** lists 32 shots in recording order, grouped by scene start time. **All** includes the extra portraits and Skein lasagna. Find Dr. Beef under **Add layer → Booth**. **Gags** includes the new props. The page filters the scene and layer lists using the board’s actual inventory. A saved shot with missing layers stays on disk. Choose an available scene if the previous live shot cannot be restored.
+
+| Scene | Choose | Timing on the panel |
+| --- | --- | --- |
+| 06:12 | Moving the line | April 16 clears, then the rule slides right. Put a finger halfway down the right edge around four seconds in. |
+| 07:36 | Medal glasses | Two medals become mirrored lenses. Hold for the glint. |
+| 09:02 | 668 × 668 | Individual signs pull back to the square, followed by repeated copies. |
+| 10:27 | A month from now | The date rolls from August 12 to September 8 under a fixed caption. |
+| 12:54 | Ten questions | The dollar sign disappears about three seconds in. A cursor takes its place. |
+| 15:27 | The hiring committee | Twenty faces pass in birth order, from 960 ms down to 120 ms. The chip, fan and racks finish a 7.64 s loop. |
+
+The square uses the [published order-668 matrix](https://github.com/nreff/hadamard-search/blob/30afdda2a8ecfcc9733e26f979a1c5af36e73975/fixtures/known/hm-668/matrix.txt). The close-up shows literal signs. At smaller scales one pixel represents a block of entries. Keep the full-size photograph, primary-source documents and paper diagrams in the edit.
+
+### Swap sets between shoots
+
+Stop the controller before a write. Every set includes the 20 portraits, Dr. Beef, the knot, blackout and mixer overlays. The Pi can repackage catalog shots locally. The six named sets are `v4`, `topology`, `analysis`, `numbers`, `algebra` and `geometry`.
+
+```sh
+./flash-show list
+./flash-show check custom lasagna tori faces shades
+./flash-show custom lasagna tori faces shades && ./start-mathpocalypse
+```
+
+The first two commands only inspect the selection. The last prepares a new image, opens the USB loader and starts the booth after a successful write. Tap Program once per write. An oversized or unknown selection fails before the loader runs. For one change, try `./flash-show check v4 --swap medals tori`. Repeating the command without `check` writes the new selection. Each swap starts from the named pack. Repeat `--swap OLD NEW` in the same command to make several edits. **All** opens on a modified selection and **V4** keeps the available script cues in order.
+
+To return, run `./flash-show v4 && ./start-mathpocalypse`. For the previous Too Late Show firmware and show file use `./flash-show too-late && ./start-booth`. The kit also contains the standard layered + SD image at `hardware/qyron-teensy41.hex`.
+
+If the USB loader reports a permissions problem, stop it, check the device permissions and retry. For a one-off v4 load, run `sudo ./hardware/loader/teensy_loader_cli --mcu=TEENSY41 -w -v hardware/qyron-mathflash.hex`, then start the controller as your usual user. Use `QYRON_DEVICE` if the serial path differs from `/dev/ttyACM0`.
+
+### Build the flash edition from source
+
+Run `pio run -d firmware -e mathflash`. The default `teensy41` build keeps the original show and SD support. The recording list lives in `priv/static/math/shoot.json`. Check a selection with `python3 firmware/scripts/flash_pack.py v4` or use `python3 firmware/scripts/flash_pack.py custom lasagna tori --output selected.hex` after the first build.
+
+The packer reserves 7,920,000 bytes of the firmware for independently decodable GIF frames and their indexes. The v4 selection uses 7,860,988 bytes. The packer changes only that section, preserving board code and entry points. USB method 54 returns a 128-bit little-endian film bitmap after bytes FE 02. Standard firmware rejects the optional query with FE 01. Shot IDs 113–127 belong to the flash edition. The built-in shot list and the card export for the standard edition stay unchanged.
+
+```sh
+python3 firmware/integration/flash.py
+python3 firmware/integration/films.py --flash
+```
+
+## Standard edition and SD recording
+
 There are 48 timeline cues, 20 still portraits and six gags. Each cutaway fits the 128 × 96 panel. The timestamp, cue line and qualifications stay in the booth. The 2026 running order supplied for the episode is the editorial source. The drawings include visual analogies, and the portraits are original generated illustrations.
 
 ## Audition the 26 new loops

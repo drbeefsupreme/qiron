@@ -294,6 +294,10 @@ static bool field(uint8_t id, uint8_t* bytes, uint16_t size, bool staged) {
         for (unsigned i = 2; i < size; ++i) {
             uint8_t widget = bytes[i];
             if ((widget >= 23 && widget < 32) || widget >= display::widgetCount || stack.contains(widget)) return false;
+#ifdef QIRON_FLASH_ONLY
+            if ((widget >= 32 || (widget >= 2 && widget <= 6) || widget == 18 || widget == 19 || widget == 22)
+                && !display::hasFilm(widget)) return false;
+#endif
             stack.ids[stack.count++] = widget;
         }
         if (staged) {
@@ -321,6 +325,9 @@ static bool field(uint8_t id, uint8_t* bytes, uint16_t size, bool staged) {
 }
 
 static bool take() {
+#ifdef QIRON_FLASH_ONLY
+    if (!draft.hasStack && (draft.mode == display::Mode::intro || draft.mode == display::Mode::crow)) return false;
+#endif
     if (!draft.ready || (includes(1) && !draft.hasChart)) return false;
     if ((includes(7) || includes(16)) && !draft.hasQuotes) return false;
     if ((includes(15) || includes(16)) && !draft.hasMarket) return false;
@@ -391,6 +398,9 @@ static bool dispatch() {
         return true;
     }
     if (method == 47) {
+#ifdef QIRON_FLASH_ONLY
+        if (payload[0] != 0) return false;
+#endif
         if (payload[0] != 0 && payload[0] != 5 && payload[0] != 60) return false;
         display::setSpliceInterval(payload[0]);
         return true;
@@ -398,6 +408,9 @@ static bool dispatch() {
     if (method == 37 || method == 40) {
         if (payload[0] > static_cast<uint8_t>(display::Mode::beef)) return false;
         auto mode = static_cast<display::Mode>(payload[0]);
+#ifdef QIRON_FLASH_ONLY
+        if (method == 37 && (mode == display::Mode::intro || mode == display::Mode::crow)) return false;
+#endif
         if (method == 37) display::setMode(mode);
         else {
             abortDraft();
@@ -413,6 +426,17 @@ static bool dispatch() {
 }
 
 static void finish() {
+#ifdef QIRON_FLASH_ONLY
+    // Query once per USB connection. A legacy controller never requests this.
+    if (method == 54 && length == 0) {
+        uint8_t reply[18] = {0xfe, 2};
+        for (uint8_t id = 0; id < display::widgetCount; ++id)
+            if (display::hasFilm(id)) reply[2+id/8] |= 1u << (id%8);
+        write(reply, sizeof(reply));
+        state = State::idle;
+        return;
+    }
+#endif
     bool ok = valid && dispatch();
     if (!ok && method >= 40 && method <= 42) abortDraft();
     const uint8_t reply[] = {0xfe, static_cast<uint8_t>(!ok)};

@@ -2,7 +2,7 @@
 set -eu
 cd -- "$(dirname -- "$0")"
 export SHOW_FILE="${SHOW_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/qiron/mathpocalypse.etf}"
-printf 'Mathpocalypse   http://chyron.local:%s/mathpocalypse?cuts
+printf 'Mathpocalypse   http://chyron.local:%s/mathpocalypse?shoot
 Booth login     beef
 Show file       %s
 ' "${PORT:-4000}" "$SHOW_FILE"
