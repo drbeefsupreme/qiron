@@ -2,6 +2,10 @@
 
 The Too Late Show audience calls the price of Dr. Crow’s unborn child’s blood. Give the audience the root URL. Open `/stage` for an optional browser monitor or projector feed. The physical QYRON runs directly from the Pi with the stage tab closed. Doctor Beef Supreme runs the show from `/operator`.
 
+## Voice prompter and Chiron cues
+
+Run `./start-chiron` on the x86-64 Linux laptop beside the camera. The [Chiron Reader guide](reader/README.md) covers automatic and spoken cues, offline rehearsal, the optional Vocal Teleprompter desktop connection and arming the Pi for takes.
+
 ## Mathpocalypse cutaways
 
 For a shoot without a Teensy SD card, use the [flash kit and swap instructions](MATHPOCALYPSE.md#record-without-an-sd-card). The dedicated `mathflash` firmware carries the v4 shots and Dr. Beef. The default firmware keeps the Too Late Show library.

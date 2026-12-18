@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-local="">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111214" />
+    <title>Chiron · Prompter</title>
+    <link rel="icon" href="chiron.svg" />
+    <link rel="stylesheet" href="reader.css" />
+    <script defer src="screen-cues.js"></script>
+    <script defer src="compositor.js"></script>
+    <script type="module" src="reader.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="chiron.svg" alt="" />CHIRON</div>
+      <button id="edit" class="bare" aria-label="Edit script" title="Edit script (E)">
+        <span id="title"></span><i data-icon="pen"></i>
+      </button>
+      <span class="fill"></span>
+      <span id="status" class="flag">Rehearsal</span>
+      <button id="connect"><i data-icon="plug"></i><span>Connect Pi</span></button>
+      <button id="settings" class="square bare" aria-label="Settings" title="Settings">
+        <i data-icon="gear"></i>
+      </button>
+    </header>
+
+    <main>
+      <section class="desk" aria-label="Teleprompter">
+        <div class="toolbar">
+          <button id="mode" class="bare" title="Change cue mode">
+            <i data-icon="sync"></i><span>Auto cues</span><i data-icon="down"></i>
+          </button>
+          <span class="rule"></span>
+          <span id="elapsed">00:00</span><span id="length"></span>
+          <span class="fill"></span>
+          <button class="bare type" id="smaller" aria-label="Smaller text" title="Smaller text (−)">A−</button>
+          <button class="bare type" id="larger" aria-label="Larger text" title="Larger text (+)">A+</button>
+          <span class="rule"></span>
+          <button
+            id="mirror"
+            class="square bare"
+            title="Mirror for glass (M)"
+            aria-label="Mirror for glass"
+            aria-pressed="false"
+          >
+            <i data-icon="mirror"></i>
+          </button>
+          <button
+            id="focus"
+            class="square bare"
+            title="Focus view (F)"
+            aria-label="Focus view"
+            aria-pressed="false"
+          >
+            <i data-icon="expand"></i>
+          </button>
+        </div>
+        <div id="viewport">
+          <div id="paper"><article id="script" aria-label="Click any word to pick up there"></article></div>
+          <div id="pointer"></div>
+          <button id="return" hidden>Back to reading line</button>
+        </div>
+        <div class="progress"><div id="progress"></div></div>
+        <div id="transport">
+          <div class="device">
+            <div class="meter" id="meter"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+            <span id="micState">Mic off</span>
+          </div>
+          <div class="controls">
+            <button id="prev" class="bare square" title="Previous cue (←)" aria-label="Previous cue">
+              <i data-icon="prev"></i>
+            </button>
+            <button id="listen" class="primary"><i data-icon="mic"></i><span>Start listening</span></button>
+            <button id="next" class="bare square" title="Next cue (→)" aria-label="Next cue">
+              <i data-icon="next"></i>
+            </button>
+          </div>
+          <div class="tools">
+            <button id="demo" class="bare" title="Play without a microphone (D)">
+              <i data-icon="play"></i><span>Run demo</span>
+            </button>
+            <button
+              id="rewind"
+              class="square bare"
+              title="Back to the start (Home)"
+              aria-label="Back to the start"
+            >
+              <i data-icon="rewind"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="monitor">
+          <div class="monitorHead">
+            <h2><i data-icon="display"></i><span id="monitorLabel">Chiron preview</span></h2>
+            <button class="square bare" id="again" title="Restart animation (R)" aria-label="Restart animation">
+              <i data-icon="again"></i>
+            </button>
+          </div>
+          <div id="screen">
+            <canvas id="preview" width="128" height="96"></canvas>
+            <div class="mask"></div>
+            <span id="noImage" hidden>No scene</span>
+          </div>
+          <div class="monitorFoot">
+            <span id="sceneTitle"></span>
+            <button id="hold" title="Freeze scene selection (H)" aria-pressed="false">
+              <i data-icon="pause"></i><span>Hold</span>
+            </button>
+          </div>
+        </div>
+        <div class="listHead">
+          <h2>Cue list</h2>
+          <span id="count"></span>
+        </div>
+        <nav id="queue" aria-label="Cue list"></nav>
+        <div id="railBottom">
+          <button id="help" class="bare"><i data-icon="keys"></i>Controls &amp; voice cues</button>
+        </div>
+      </aside>
+    </main>
+    <div id="focusStatus" hidden></div>
+    <div id="notice" role="status" hidden></div>
+
+    <dialog id="editor">
+      <div class="heading">
+        <h1>Edit script</h1>
+        <button class="square bare close" aria-label="Cancel"><i data-icon="close"></i></button>
+      </div>
+      <div class="editorGrid">
+        <div class="editorText">
+          <input id="name" maxlength="90" aria-label="Script title" placeholder="Untitled take" />
+          <textarea
+            id="text"
+            spellcheck="false"
+            aria-label="Script"
+            placeholder="Paste the words you want to read."
+          ></textarea>
+          <div class="file">
+            <button id="import">Open .txt</button
+            ><input id="file" type="file" accept=".txt,.md,text/plain" hidden />
+            <button id="download">Export</button>
+            <button id="sample" class="bare">Load sample</button>
+          </div>
+        </div>
+        <section class="library">
+          <h2>Insert a cue</h2>
+          <p>Place the cursor before a line, then choose a scene. Bracketed directions stay off the prompter.</p>
+          <input id="search" type="search" placeholder="Find scenes" aria-label="Find scenes" />
+          <nav id="catalog" aria-label="Insert scene"></nav>
+        </section>
+      </div>
+      <div class="foot">
+        <span id="editInfo" role="status"></span><button id="apply" class="primary">Use script</button>
+      </div>
+    </dialog>
+
+    <dialog id="preferences">
+      <div class="heading">
+        <h1>Reading setup</h1>
+        <button class="square bare close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <label
+        >Chiron cues<select id="automatic">
+          <option value="auto">Auto · follow the script</option>
+          <option value="spoken">Wait for “Chiron, next slide”</option>
+        </select></label
+      >
+      <p id="explainMode"></p>
+      <label
+        >Speech engine<select id="engine">
+          <option value="builtin">Built-in · Vocal matcher + Vosk</option>
+          <option value="desktop">Vocal Teleprompter · desktop</option>
+        </select></label
+      >
+      <p id="engineNote"></p>
+      <label
+        >Microphone<select id="device">
+          <option value="">System default</option>
+        </select></label
+      >
+      <p id="heard">Device names appear once you allow microphone access.</p>
+      <label
+        >Reading line <output id="eyeValue"></output
+        ><input id="eyeline" type="range" min="12" max="65" value="27"
+      /></label>
+      <label
+        >Demo pace <output id="wpmValue"></output><input id="pace" type="range" min="70" max="230" value="145"
+      /></label>
+      <div class="foot"><button class="close primary">Done</button></div>
+    </dialog>
+
+    <dialog id="pi">
+      <div class="heading">
+        <h1>Chiron output</h1>
+        <button class="square bare close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <form id="login" autocomplete="off">
+        <p>
+          Use the laptop and Pi on the same trusted network. Connecting checks the panel without changing the
+          LEDs.
+        </p>
+        <label>Pi address<input id="address" required value="chyron.local:4000" spellcheck="false" /></label>
+        <label>Operator password<input id="password" type="password" required autocomplete="off" /></label>
+        <button id="link" class="primary">Connect Pi</button>
+      </form>
+      <div id="connected" hidden>
+        <p id="info"></p>
+        <p id="availability"></p>
+        <p>
+          Arming sends the current scene immediately. While armed, script cues and manual controls change the
+          LEDs.
+        </p>
+        <div class="foot">
+          <button id="unlink">Disconnect</button><button id="arm" class="primary">Arm &amp; send</button>
+        </div>
+      </div>
+      <p id="piError" role="alert"></p>
+    </dialog>
+
+    <dialog id="guide">
+      <div class="heading">
+        <h1>Controls &amp; voice cues</h1>
+        <button class="square bare close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <p id="how"></p>
+      <h2>While listening</h2>
+      <p>
+        Pause, say the whole phrase, then leave a beat. The microphone listens locally. There’s no audio
+        recording.
+      </p>
+      <dl>
+        <dt>Chiron, next slide</dt>
+        <dd>Next cue</dd>
+        <dt>Chiron, go back</dt>
+        <dd>Previous cue</dd>
+        <dt>Chiron, again</dt>
+        <dd>Restart animation</dd>
+        <dt>Chiron, repeat cue</dt>
+        <dd>Retake this passage</dd>
+        <dt>Chiron, freeze</dt>
+        <dd>Keep this scene</dd>
+        <dt>Chiron, follow</dt>
+        <dd>Sync to the script</dd>
+        <dt>Chiron, blackout</dt>
+        <dd>Black &amp; hold</dd>
+        <dt>Chiron, melt / reset</dt>
+        <dd>Melt / clear effects</dd>
+      </dl>
+      <h2>Pickups</h2>
+      <p>
+        Click a word or a cue to jump back in. Use <b>← →</b> for cues, <b>Space</b> to start or stop,
+        <b>H</b> to hold, <b>R</b> to restart the loop, <b>M</b> to mirror and <b>F</b> for focus. Press
+        <b>Esc</b> to leave focus.
+      </p>
+      <p>
+        In Edit script, put <b>[CHIRON knot]</b> above a passage. Use <b>---</b> on its own line for a new card
+        that keeps the scene.
+      </p>
+      <div class="foot"><button class="close primary">Got it</button></div>
+    </dialog>
+  </body>
+</html>

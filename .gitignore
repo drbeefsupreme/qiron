@@ -4,3 +4,6 @@
 .env
 /erl_crash.dump
 /tmp/
+
+/reader/runtime/
+__pycache__/
